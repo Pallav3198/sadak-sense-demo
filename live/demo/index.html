@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><script>window.SADAK_STATIC = 1; window.SADAK_TAPE_BASE = "../tape/";</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sadak Sense · 2-minute demo</title>
+<style>
+html,body{margin:0;height:100%;background:#0B1730;font-family:Aptos,"Segoe UI",sans-serif;color:#fff;overflow:hidden}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .6s}iframe.on{opacity:1}
+/* scenario card: Mr. Singh's photo on the left, the scenario on the right */
+.card{position:absolute;inset:0;display:grid;grid-template-columns:58% 42%;background:#fff;color:#002C5F;transition:opacity .7s;z-index:5}
+.card.off{opacity:0;pointer-events:none}
+.card .ph{position:relative;overflow:hidden;background:#0B1730}
+.card .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06);transition:transform 6s ease-out}
+.card.show .ph img{transform:scale(1)}
+.card .ph::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 86%,#fff)}
+.card .tx{display:flex;flex-direction:column;justify-content:center;padding:0 56px 0 28px}
+.card .big{font-size:110px;font-weight:900;color:#00AAD2;line-height:.9}
+.card .k{font-size:16px;letter-spacing:5px;color:#0083A8;font-weight:800;margin-top:6px}
+.card .t{font-size:52px;font-weight:800;margin:8px 0 12px;line-height:1.05}
+.card .s{font-size:21px;color:#14213D;line-height:1.4}
+.card .tx>*{opacity:0}.card.show .tx>*{animation:pop .7s cubic-bezier(.2,.9,.3,1.2) forwards}
+.card.show .k{animation-delay:.1s}.card.show .t{animation-delay:.2s}.card.show .s{animation-delay:.32s}.card.show button{animation-delay:.45s}
+@keyframes pop{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.card button{align-self:flex-start;margin-top:30px;font:inherit;font-size:21px;font-weight:700;border:0;border-radius:40px;padding:15px 36px;background:#00AAD2;color:#fff;cursor:pointer}
+.tag{position:absolute;left:16px;top:12px;z-index:6;background:#002C5F;color:#fff;font-weight:800;font-size:15px;padding:6px 8px 6px 6px;border-radius:24px;letter-spacing:1px;opacity:0;transition:opacity .5s;display:flex;align-items:center;gap:8px}
+.tag.on{opacity:.94}.tag img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.prog{position:absolute;left:0;right:0;bottom:0;height:5px;z-index:6;display:flex;gap:4px}.prog i{flex:1;background:rgba(255,255,255,.2)}.prog i.on{background:#00AAD2}.prog i.done{background:#1F8A5B}
+/* controls: pause to explain in English, skip to the next scenario */
+.ctl{position:absolute;right:14px;bottom:12px;z-index:8;display:flex;gap:6px;align-items:center}
+.ctl button{font:700 13px "Segoe UI";border:0;border-radius:16px;padding:6px 13px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+.ctl button:hover{background:#00AAD2}.ctl .clock{font-size:13px;background:rgba(0,0,0,.55);padding:5px 10px;border-radius:12px;font-variant-numeric:tabular-nums}
+.paused{position:absolute;inset:0;z-index:7;display:none;align-items:flex-start;justify-content:center;pointer-events:none}
+.paused.on{display:flex}.paused div{margin-top:70px;background:rgba(0,44,95,.92);color:#fff;font-weight:800;font-size:22px;padding:12px 26px;border-radius:30px;letter-spacing:1px;box-shadow:0 6px 30px rgba(0,0,0,.4)}
+.paused small{display:block;font-weight:500;font-size:13px;letter-spacing:0;opacity:.8;text-align:center;margin-top:3px}
+</style></head>
+<body>
+<div class="card show" id="card"><div class="ph"><img id="cimg" src="img/singh.jpg" alt=""></div>
+  <div class="tx"><div class="big" id="cb"></div><div class="k" id="ck">HYUNDAI CoE MOBILITY INNOVATION IDEATHON 2026</div><div class="t" id="ct">Meet Mr. Singh</div>
+  <div class="s" id="cs">Amandeep Singh drives his Hyundai Creta every day. Three moments from his week, all live.</div><button id="go">▶ Play the demo</button></div></div>
+<div class="tag" id="tag"><img src="img/singh.jpg" alt=""><span id="tagT"></span></div>
+<div class="paused" id="pz"><div>⏸ PAUSED<small>Space or ▶ to continue</small></div></div>
+<div class="ctl"><button id="bk" title="Restart this scenario (←); press again to go to the previous one">⏮ Back</button><button id="pp" title="Pause / resume (Space)">⏸ Pause</button><button id="nx" title="Next scenario (→)">⏭ Next</button><span class="clock" id="clk">0:00</span></div>
+<div class="prog"><i></i><i></i><i></i></div>
+<script>
+const SCENES = [
+  { url: "../work/index.html?auto=1", img: "img/work.jpg", pos: "88% 40%", t: "Work Co-pilot", s: "Silent in traffic. When the road clears, it brings up Rahul's urgent request. Mr. Singh edits the email and sends it by voice." },
+  { url: "../road/index.html?auto=1", img: "img/road.jpg", pos: "56% 40%", t: "Road Radar", s: "Other Hyundais confirm a pothole. Mr. Singh is warned in time, and the map cleans itself once it is repaired." },
+  { url: "../trip/index.html?auto=1", img: "img/trip.jpg", pos: "74% 45%", t: "Trip Storyteller", s: "A weekend drive to Agra with his son Kabir: stories and quizzes from live facts, and the real sweet shop, not the copies." },
+];
+const MAX_SCENE = /[?&]record/.test(location.search) ? 6e5 : 70000; // a scene can never hang the demo
+const $ = (id) => document.getElementById(id);
+let i = -1, sceneStart = 0, frame = null, moving = false, paused = false, started = false;
+let elapsed = 0, lastTick = 0, guardLeft = 0, guardAt = 0, guard = null;
+const wait = (ms) => new Promise((r) => { const end = () => paused ? setTimeout(end, 100) : r(); setTimeout(end, ms); });
+function card(big, k, t, sub, img, pos = "50% 40%") { $("cimg").style.objectPosition = pos; const c = $("card"); $("cb").textContent = big; $("ck").textContent = k; $("ct").textContent = t; $("cs").textContent = sub; $("cimg").src = img; c.classList.remove("show"); void c.offsetWidth; c.classList.add("show"); c.classList.remove("off"); }
+function armGuard(ms) { clearTimeout(guard); guardLeft = ms; guardAt = Date.now(); guard = setTimeout(next, ms); }
+async function next() {
+  if (moving) return; moving = true; clearTimeout(guard); i++;
+  document.querySelectorAll(".prog i").forEach((b, k) => b.className = k < i ? "done" : k === i ? "on" : "");
+  $("tag").classList.remove("on");
+  if (frame) { const f = frame; frame = null; try { f.contentWindow.postMessage("sadak-stop", "*"); } catch {} f.classList.remove("on"); setTimeout(() => { f.src = "about:blank"; f.remove(); }, 700); }
+  await wait(400);
+  if (i >= SCENES.length) { started = false; setPaused(false); card("✓", "SADAK SENSE", "Productive · Safe · Fun", "Every hour in a Hyundai, made useful. Thank you.", "img/singh.jpg"); $("go").textContent = "↺ Play again"; $("go").onclick = () => location.reload(); moving = false; return; }
+  const S = SCENES[i]; card(String(i + 1), `SCENARIO ${i + 1} OF 3`, S.t, S.s, S.img, S.pos); $("go").style.display = "none";
+  frame = document.createElement("iframe"); frame.allow = "autoplay; microphone"; frame.src = S.url + location.search.replace(/^\?/, "&"); document.body.appendChild(frame);
+  await wait(3000); $("card").classList.add("off"); frame.classList.add("on"); const go = frame; const kick = () => go.contentWindow?.postMessage("sadak-start", "*"); kick(); go.addEventListener("load", kick); $("tagT").textContent = `${i + 1} / 3 · ${S.t.toUpperCase()}`; $("tag").classList.add("on");
+  moving = false; sceneStart = Date.now(); armGuard(MAX_SCENE);
+}
+// Back: restart this scenario from its start; pressed within 3 s of a start, go to the previous scenario.
+function back() { if (!started || moving) return; setPaused(false); i = Math.max(-1, i - (Date.now() - sceneStart < 3000 && i > 0 ? 2 : 1)); next(); }
+function setPaused(p) {
+  if (!started && p) return; paused = p; $("pz").classList.toggle("on", p); $("pp").textContent = p ? "▶ Resume" : "⏸ Pause";
+  if (frame?.contentWindow) frame.contentWindow.postMessage(p ? "sadak-pause" : "sadak-resume", "*");
+  if (p) { clearTimeout(guard); guardLeft = Math.max(0, guardLeft - (Date.now() - guardAt)); } else if (frame && !moving) armGuard(Math.max(3000, guardLeft));
+}
+addEventListener("message", (e) => { if (e.data === "sadak-demo-done" && frame && e.source === frame.contentWindow) next(); });
+$("pp").onclick = () => setPaused(!paused);
+$("bk").onclick = back;
+$("nx").onclick = () => { if (!started) return; setPaused(false); next(); };
+addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); setPaused(!paused); } if (e.code === "ArrowRight" && started) { setPaused(false); next(); } if (e.code === "ArrowLeft") back(); });
+$("go").onclick = () => { started = true; lastTick = Date.now(); setInterval(() => { const n = Date.now(); if (started && !paused) elapsed += n - lastTick; lastTick = n; const s = Math.round(elapsed / 1000); $("clk").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 250); next(); };
+// keyboard focus stays on this page even after clicking inside a scene
+setInterval(() => { if (document.activeElement?.tagName === "IFRAME") window.focus(); }, 500);
+</script>
+</body></html>

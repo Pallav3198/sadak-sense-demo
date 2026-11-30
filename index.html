@@ -16,16 +16,18 @@ a{color:#5FD0F0;font-weight:600}small{color:#7F93AD;margin-top:20px}
 <p id="msg">Starting the live demo…</p>
 <div class="bar"><i></i></div>
 <p style="font-size:14px">The demo server may take up to a minute to wake up the first time.</p>
-<small>Not opening? <a id="go" href="https://sadak-sense.onrender.com/demo/">Open the live demo</a> · <a href="console.html">fleet console</a></small>
+<small>Not opening? <a href="https://sadak-sense.onrender.com/demo/">Live demo</a> · <a href="live/demo/index.html">Instant demo (no server)</a> · <a href="console.html">Fleet console</a></small>
 </main>
 <script>
-// Wake the server (it sleeps when idle), then open the live demo.
-const DEMO = "https://sadak-sense.onrender.com/demo/";
-let done = false; const open = () => { if (!done) { done = true; location.replace(DEMO); } };
-(async function ping(n) {
-  try { await fetch("https://sadak-sense.onrender.com/healthz", { mode: "no-cors", cache: "no-store" }); document.getElementById("msg").textContent = "Ready. Opening…"; setTimeout(open, 300); }
-  catch { if (n < 30) setTimeout(() => ping(n + 1), 3000); }
-})(0);
-setTimeout(open, 90000); // never wait forever
+// 1) Wake the live server (Render sleeps when idle) and open the live demo.
+// 2) If it does not answer in time, open the built-in copy (live/), which plays from the recorded run and needs no server.
+const LIVE = "https://sadak-sense.onrender.com/demo/", BACKUP = "live/demo/index.html", WAIT = 40000;
+let done = false; const open = (u) => { if (!done) { done = true; location.replace(u); } };
+const t0 = Date.now(), msg = document.getElementById("msg");
+(async function ping() {
+  try { await fetch("https://sadak-sense.onrender.com/healthz", { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(WAIT) }); msg.textContent = "Ready. Opening…"; setTimeout(() => open(LIVE), 300); }
+  catch { if (Date.now() - t0 < WAIT) setTimeout(ping, 2000); else open(BACKUP); }
+})();
+setTimeout(() => open(BACKUP), WAIT + 2000);
 </script>
 </body></html>

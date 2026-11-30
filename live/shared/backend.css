@@ -1,0 +1,126 @@
+/* Backend console: dark, calm, one step in focus. Loaded after each page's own styles.
+   Colour variables are re-mapped inside .back so the existing content turns dark-mode without new markup. */
+.back{
+  --navy:#E8F1FA; --ink:#C3D2E2; --sandl:#16223A; --sandd:#25344F; --skyd:#5FD0F0; --sky:#00AAD2;
+  --panel:#0F1828; --panel2:#0A1220; --line:#1E2C45; --dim:#7F93AD;
+  background:radial-gradient(120% 70% at 100% 0%,#10233F 0%,#0A1324 45%,#070D19 100%);
+  color:var(--ink); border-left:1px solid #1A2740; padding:92px 14px 12px; gap:10px;
+}
+/* header */
+.back>.tag{top:14px;left:16px}
+.back>.tag b{background:linear-gradient(90deg,#00AAD2,#2F8CFF);color:#fff;box-shadow:0 0 18px rgba(0,170,210,.35)}
+.back>.tag span{color:#C3D2E2;font-weight:600}
+/* pipeline strip (built by backviz.js) */
+.pipe{position:absolute;left:14px;right:14px;top:50px;height:30px;display:flex;align-items:center;gap:0}
+.pipe .stp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font:600 10.5px/1 "Segoe UI",sans-serif;color:var(--dim);white-space:nowrap}
+.pipe .stp i{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #2A3B58;display:flex;align-items:center;justify-content:center;font:700 10px "Segoe UI";font-style:normal;color:var(--dim);background:#0B1424;transition:all .35s}
+.pipe .stp span{overflow:hidden;text-overflow:ellipsis}
+.pipe .stp::after{content:"";flex:1;height:1.5px;margin:0 6px;background:#22314C;min-width:8px}
+.pipe .stp:last-child::after{display:none}
+.pipe .stp.done i{background:#1F8A5B;border-color:#1F8A5B;color:#fff}
+.pipe .stp.done::after{background:linear-gradient(90deg,#1F8A5B,#22314C)}
+.pipe .stp.on{color:#fff}.pipe .stp.on i{background:#00AAD2;border-color:#7FE3FF;color:#fff;box-shadow:0 0 0 4px rgba(0,170,210,.22),0 0 14px rgba(0,170,210,.7)}
+/* cards */
+.back .st{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)),var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:10px 13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);opacity:.62;transition:opacity .4s,border-color .4s,box-shadow .4s,transform .4s}
+.back .st.seen{opacity:.85}
+.back .st.live{opacity:1;border-color:rgba(0,170,210,.75);background:linear-gradient(180deg,rgba(0,170,210,.10),rgba(0,170,210,.02)),var(--panel);
+  box-shadow:0 0 0 1px rgba(0,170,210,.25),0 8px 28px rgba(0,120,180,.25)}
+.back .st h3{color:#E8F1FA;font-size:11px;letter-spacing:1.4px;margin:0 0 8px}
+.back .st h3 .n{background:#1A2A45;color:#9FD8EE;border:1px solid #2C4266}
+.back .st.live h3 .n{background:#00AAD2;color:#fff;border-color:#7FE3FF}
+.back .st h3 .who{color:var(--dim);font-weight:600}
+.back .st.live h3::after{content:"LIVE";margin-left:8px;font:800 8.5px "Segoe UI";letter-spacing:1px;color:#0A1220;background:#5FE3A0;border-radius:6px;padding:2px 5px;flex:none;animation:lv 1.4s infinite}
+@keyframes lv{50%{opacity:.45}}
+/* typography & common parts */
+.back .small,.back .muted{color:var(--ink)}.back .muted{color:var(--dim)}
+.back .mono{background:var(--panel2);color:#A9E6F7;border:1px solid #17233A;border-radius:9px;font-size:10.5px;line-height:1.45}
+.back .ld .v{font-size:30px;text-shadow:0 0 18px currentColor}
+.back .bar{background:#1A2740;height:8px}
+.back b{color:#F2F7FC}
+.back table{color:var(--ink)}.back th{color:var(--dim)!important}.back td,.back th{border-color:#1E2C45!important}
+/* charts / footers from backviz.js */
+.back .bvl{color:#7FA6C4}
+.back .bvc b{background:rgba(10,18,32,.9);color:#9FE7FF}
+.pipe .stp{flex:1 1 auto}.pipe .stp span{flex:none;overflow:visible}.pipe .stp:last-child{flex:none}
+/* containment: every card is title / body / footer, with the same padding; nothing escapes its box */
+.back .st{display:flex;flex-direction:column;padding:12px 14px!important;overflow:hidden;min-width:0;min-height:0}
+.back .st>h3{flex:none}
+.back .st>.body{flex:1;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.back .st>.body>*{min-width:0;max-width:100%}
+.back .st *{overflow-wrap:anywhere}
+.back .st>.body .mono{flex:1;min-height:0;height:auto!important;overflow:hidden}
+.back .st>.body svg{max-width:100%;max-height:100%}
+.back .st>.body table{width:100%;table-layout:fixed}
+.back .st>.body td,.back .st>.body th{padding:3px 4px;vertical-align:middle}
+.back .bvl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back .st>.body.clip{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.back .st>.body .mono{-webkit-mask-image:none;mask-image:none}
+/* tighter header so the cards get more room on laptop screens */
+.back{padding-top:84px}.pipe{top:46px}
+/* per-content fixes */
+.back .st *{overflow-wrap:normal}.back .st .mono,.back .st .api,.back .st pre{overflow-wrap:anywhere}
+.back .st>.body table{table-layout:auto}
+.back .st>.body td:last-child,.back .st>.body th:last-child{white-space:nowrap;text-align:right}
+.back .fleet>.body>svg{flex:1;min-height:60px;height:auto!important}
+.back .ld .v{font-size:26px;line-height:1}
+.back .parts{margin-top:0}
+/* ---- readability + spacing (final say) ---- */
+.back .st{padding:12px 14px!important;border-radius:14px}
+.back .st>h3{font-size:11.5px;margin:0 0 10px;gap:8px}
+.back .st>h3 .who{font-size:10.5px}
+.back .st>.body{gap:8px;font-size:12px;line-height:1.4;zoom:1!important}
+.back .small,.back .muted,.back .st>.body .q,.back .st>.body td,.back .st>.body th{font-size:12px!important}
+.back .st>.body th{font-size:10.5px!important;letter-spacing:.6px}
+.back .mono{font-size:11.5px!important;line-height:1.5;padding:9px 11px!important}
+.back .tier{font-size:10px!important;padding:2px 7px!important}
+.back .bvl{font-size:10.5px!important}
+.back .api{font-size:10.5px!important;color:#7FA6C4!important;margin-top:auto}
+.back .q{padding:4px 0!important;gap:8px!important}
+.back .st>.body .bvc{height:26px}
+/* Verify & rank: shop · rating · reviews · status (the year column is dropped to keep names on one line) */
+.back #rank th:nth-child(2),.back #rank td:nth-child(2){display:none}
+.back #rank td:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;width:55%}
+/* auto-height rows keep a sensible minimum so cards never look starved */
+.back .st{min-height:96px}
+.back .acts,.back .rcpt{flex:none}
+.back #rank td,.back #rank th{padding:2px 4px!important}
+/* rows fit their content on every screen; long boxes have a cap instead of stretching */
+.back{grid-template-rows:none!important;grid-auto-rows:auto;align-content:start}
+.back .st{min-height:0}
+.back .st>.body .mono{flex:none!important;max-height:min(22vh,200px)}
+.back .fleet>.body>svg{flex:none;height:min(16vh,150px)!important}
+.back #trace{height:min(10vh,90px)!important}
+.back .st>.body .mono{-webkit-mask-image:linear-gradient(#000 80%,transparent)!important;mask-image:linear-gradient(#000 80%,transparent)!important}
+.back .rcpt+.api{display:none}
+/* tall screens (projector / full HD): larger, more readable, and fills the panel */
+@media (min-height:950px){
+  .back{padding-top:96px;gap:14px}.pipe{top:52px}.pipe .stp{font-size:12px}.pipe .stp i{width:24px;height:24px;font-size:11.5px}
+  .back .st{padding:16px 18px!important}
+  .back .st>h3{font-size:13px;margin-bottom:12px}.back .st>h3 .who{font-size:11.5px}.back .st>h3 .n{width:22px;height:22px;font-size:11px}
+  .back .st>.body{font-size:14px;gap:10px}
+  .back .small,.back .muted,.back .st>.body .q,.back .st>.body td,.back .st>.body th{font-size:14px!important}
+  .back .st>.body th{font-size:12px!important}
+  .back .mono{font-size:13px!important;padding:12px 14px!important}
+  .back .tier{font-size:11.5px!important}.back .bvl{font-size:12px!important}
+  .back .ld .v{font-size:34px}.back .rcpt b{font-size:15px}.back .rcpt span,.back .rcpt em{font-size:13px}
+  .back .st>.body .mono{max-height:min(24vh,260px)}
+  .back .fleet>.body>svg{height:min(18vh,190px)!important}.back #trace{height:min(12vh,120px)!important}
+  .back .st>.body .bvc{height:34px}
+}
+@media (min-height:950px){
+  /* scale every card's content evenly (covers page-specific sizes too) instead of bumping sizes one by one */
+  .back .st>.body{zoom:1.16!important;font-size:12px}
+  .back .small,.back .muted,.back .st>.body .q,.back .st>.body td,.back .st>.body th{font-size:12px!important}
+  .back .st>.body th{font-size:10.5px!important}
+  .back .mono{font-size:11.5px!important;padding:9px 11px!important}
+  .back .tier{font-size:10px!important}.back .bvl{font-size:10.5px!important}
+  .back .ld .v{font-size:28px}.back .rcpt b{font-size:13px}.back .rcpt span,.back .rcpt em{font-size:11.5px}
+  .back .st>.body .mono{max-height:min(20vh,210px)}
+  .back .fleet>.body>svg{height:min(15vh,160px)!important}.back #trace{height:min(9vh,100px)!important}
+}
+@media (max-height:820px){ .back .st>.body .mono{max-height:17vh} .back{gap:8px} }
+/* Trip · Right moment: number + status chip on one line, reason below (saves a row on laptops) */
+.back #s1:has(#lbar)>.body{flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:12px}
+.back #s1:has(#lbar) .ld{flex:1 1 50%}.back #s1:has(#lbar) #dec{flex:none;margin:0!important}.back #s1:has(#lbar) #decR{flex-basis:100%;margin:0!important}
+.back #decR{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

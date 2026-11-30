@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en"><head><script>window.SADAK_STATIC = 1; window.SADAK_TAPE_BASE = "../tape/";</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sadak Sense · Work Co-pilot</title>
+<link rel="stylesheet" href="../shared/carstage.css">
+<style>
+.rcpt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rcpt>div{background:#132038;border:1px solid #22324F;border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.rcpt b{font-size:13px;color:#5FE3A0}.rcpt span{font-size:11.5px;color:#C3D2E2}.rcpt em{font-style:normal;font-size:11.5px;color:#8FA7C2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#parts{display:none}
+.back{grid-template-rows:auto auto minmax(0,1fr) auto}
+.idle{margin-top:8px;font-size:14px;color:#9FB3C8;line-height:1.45}.idle .media{margin-top:10px;padding:7px;border-radius:10px;background:#162033;display:flex;gap:10px;align-items:center}.idle .media em{font-style:normal;width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,#E5484D,#D9822B);display:flex;align-items:center;justify-content:center;color:#fff}
+.speak{display:none;margin-top:8px;font-size:16px;line-height:1.36}.speak.on{display:block}
+.draft{display:none;margin-top:8px;background:#F4F6FA;color:#14213D;border-radius:10px;overflow:hidden;font-size:12.5px}.draft.on{display:block}
+.draft .dh{background:#0A3D78;color:#fff;padding:5px 10px;font-weight:700;display:flex;justify-content:space-between}
+.draft .row{padding:2px 10px;border-bottom:1px solid #E2E6EE}.draft .row b{color:#0083A8;display:inline-block;width:34px}
+.draft .body{padding:5px 10px;white-space:pre-wrap;line-height:1.3;max-height:128px;overflow:hidden}
+.draft .new{background:#FFF3C4}
+.draft .stt{font-size:11px;padding:2px 8px;border-radius:9px;background:#fff;color:#0A3D78}.draft .stt.sent{background:#1F8A5B;color:#fff}.draft .stt.no{background:#C8393D;color:#fff}
+.src{flex:1;border-radius:8px;background:var(--sandl);padding:4px 7px;font-size:10.5px}.src b{display:block;font-size:14px;color:var(--navy)}
+.parts{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.parts span{font-size:10px;background:var(--sandl);border-radius:7px;padding:1px 6px}
+.q{display:flex;align-items:center;gap:6px;font-size:11px;padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tier{font-size:9px;padding:1px 6px;border-radius:8px;color:#fff;font-weight:700;flex:none}.tier.urgent{background:var(--red)}.tier.important{background:var(--amber)}.tier.fyi{background:var(--sandd);color:var(--navy)}
+.dec b{font-size:11px;padding:2px 9px;border-radius:9px;color:#fff;letter-spacing:1px}
+.mail{border:1px solid var(--sandd);border-radius:8px;overflow:hidden}.mail .mh{background:#0A3D78;color:#fff;padding:3px 8px;font-size:10.5px;font-weight:700}.mail pre{white-space:pre-wrap;font-family:inherit;font-size:10.8px;margin:0;padding:5px 8px;line-height:1.3}
+.acts{display:grid;grid-template-columns:1.6fr 1fr;gap:6px;max-height:calc(100% - 52px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}#act{height:100%}.api{font-size:9.5px;color:var(--skyd);font-family:Consolas,monospace;margin-bottom:4px}
+</style><link rel="stylesheet" href="../shared/backend.css"></head>
+<body>
+<div class="app">
+<section class="front">
+  <div class="tag"><b>FRONTEND</b><span>Mr. Singh's Hyundai Creta · centre screen</span></div>
+  <div class="stage"><div class="onscreen"></div><div class="glare"></div></div>
+  <div class="voice"><div class="mic off" id="mic"><div class="dot"></div><b>MIC OFF</b><small>Speak Hindi, Hinglish or English. No button.</small></div><div class="chat" id="chat"></div></div>
+  <div id="scrnHost" style="position:absolute;left:-9999px;top:0"><div class="scrn" id="scrn">
+    <div class="sbar"><b id="sbT">8:52</b><span id="sbD">Mon</span><span class="kmh" id="kmh">0 km/h</span><span class="sp"></span><span>⛅ 18°C</span><span>📶 Bluelink</span><span>🔵 BT</span></div>
+    <div class="map"><svg id="wsvg" viewBox="0 0 300 170" preserveAspectRatio="xMidYMid slice"><rect x="-50" y="-50" width="400" height="300" fill="#1B2431"/><g id="world"><g id="blk"></g>
+      <rect width="300" height="170" fill="#1B2431"/><g fill="#223047"><rect x="0" y="0" width="70" height="40"/><rect x="200" y="110" width="100" height="60"/><rect x="120" y="0" width="60" height="30"/></g>
+      <path d="M0 125 Q90 118 150 92 T300 28" stroke="#3E4A5C" stroke-width="15" fill="none"/>
+      <g stroke="#2C384A" stroke-width="5" fill="none"><path d="M60 0 L85 170"/><path d="M190 0 L170 170"/><path d="M0 60 L300 72"/><path d="M230 0 L262 170"/><path d="M0 150 L300 140"/></g>
+      <path id="route" d="M0 125 Q90 118 150 92 T300 28" stroke="#2F8CFF" stroke-width="6" fill="none" stroke-linecap="round"/><path class="lane" d="M0 125 Q90 118 150 92 T300 28" stroke="#fff" stroke-width="0.8" stroke-dasharray="3 4" fill="none" opacity=".85"/>
+      <path id="jamSeg" d="M40 123 Q100 116 150 92" stroke="#E5484D" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <g font-size="7" fill="#9FB3C8" font-family="Segoe UI"><text x="96" y="132" fill="#C9D6E3">NH-48</text><text x="10" y="54">Mahipalpur</text><text x="200" y="64">Rajokri</text><text x="236" y="20" fill="#fff">Cyber City</text></g>
+      <circle cx="288" cy="31" r="5" fill="#fff" stroke="#E5484D" stroke-width="2.5"/>
+      </g><g id="meSlot"></g></svg>
+      <div class="guide"><div class="a" id="gA">⬆</div><div><b id="gD">3.5 km</b><span id="gR">NH-48 towards Gurugram</span></div></div>
+      <div class="etabar"><span>ETA <b id="eta">9:38</b></span><span id="rem">18.2 km</span><span id="tr">Heavy traffic</span></div><div class="spdlim">80</div></div>
+    <div class="side"><h4><i id="orb"></i>SADAK SENSE · WORK</h4>
+      <div class="idle" id="idle">Drive safe, Mr. Singh.<div class="media"><em>♪</em><div>Radio Mirchi 98.3<br><span style="color:#fff">Morning drive</span></div></div></div>
+      <div class="speak" id="speak"></div>
+      <div class="draft" id="draft"><div class="dh"><span>✉ Reply to <span id="dTo"></span></span><span class="stt" id="dSt">DRAFT</span></div><div class="row"><b>CC</b><span id="dCc">—</span></div><div class="body" id="dBody"></div></div>
+    </div>
+  </div></div>
+</section>
+<section class="back">
+  <div class="tag"><b>BACKEND</b><span>Sadak Sense cloud, live</span></div>
+  <div class="st" id="s1"><h3><span class="n">1</span>Driver load</h3><div class="ld"><span class="v" id="load">0</span><div class="bar"><i id="loadbar" style="width:0"></i></div></div><div class="parts" id="parts"></div></div>
+  <div class="st" id="s2"><h3><span class="n">2</span>Microsoft 365<span class="who">read with consent</span></h3><div style="display:flex;gap:6px" id="srcs"></div></div>
+  <div class="st" id="s3"><h3><span class="n">3</span>Priority queue<span class="who">who · what · by when</span></h3><div id="queue"></div></div>
+  <div class="st" id="s4"><h3><span class="n">4</span>Speak now?</h3><div class="dec" id="dec"></div><div class="small" id="decR" style="margin-top:4px"></div></div>
+  <div class="st" id="s5"><h3><span class="n">5</span>Understand him<span class="who">speech → intent</span></h3><div class="mono" id="lang">Waiting…</div></div>
+  <div class="st" id="s6"><h3><span class="n">6</span>Draft (live)<span class="who">changes as he talks</span></h3><div class="mono" id="dlog">No draft yet.</div></div>
+  <div class="st wide" id="s7"><h3><span class="n">7</span>Action<span class="who">only on a clear yes</span></h3><div id="act"><span class="muted">Nothing sent yet.</span></div></div>
+</section>
+<div class="ctrl"><span class="lbl">DEMO</span>
+  <button class="p" id="play">▶ Start drive</button><button id="speed">20×</button><button id="reset">↺ Reset</button>
+  <span class="sep"></span><button data-s="auto" class="on">Follow drive</button><button data-s="jam">🚦 Jam</button><button data-s="clear">🛣 Clear</button><button data-s="turn">↪ Turn ahead</button>
+  <span class="sep"></span><input id="said" placeholder="Or type what you'd say, then Enter">
+  <span class="clk" id="clock">8:52 AM</span></div>
+</div>
+<script src="../shared/tape.js"></script><script src="../shared/handsfree.js"></script><script src="../shared/ambience.js"></script><script src="../shared/carstage.js"></script><script src="../shared/backviz.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const DAY = (() => { const d = new Date(Date.now() + 5.5 * 3600e3); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - 5.5 * 3600e3; })();
+const T0 = DAY + (8 * 60 + 52) * 60e3, ETA = DAY + (9 * 60 + 38) * 60e3, END = 46;
+const PLAN = [{ to: 9, s: "jam" }, { to: 17, s: "clear" }, { to: 19, s: "turn" }, { to: END, s: "clear" }];
+let simMin = 0, playing = false, speed = 20, override = "auto", busy = false, waiting = false, timer = null, graph = null;
+const fmt = (ts) => new Date(ts).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).toUpperCase();
+const sitAt = (m) => (PLAN.find((p) => m < p.to) || PLAN[PLAN.length - 1]).s;
+const live = (...ids) => document.querySelectorAll(".st").forEach((s) => s.classList.toggle("live", ids.includes(s.id)));
+const api = async (p, b) => (await fetch(p, b ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) } : undefined)).json();
+$("sbD").textContent = new Date(DAY + 6 * 3600e3).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+function telemetry() {
+  const s = override === "auto" ? sitAt(simMin) : override, mk = (a) => a.map((k) => ({ kmh: Math.max(0, k + (Math.random() * 4 - 2)) }));
+  const nt = s === "turn" ? 150 : s === "jam" ? 3500 : simMin < 17 ? Math.max(200, Math.round((17 - simMin) * 900)) : 6000;
+  return { s, samples: s === "jam" ? mk([4, 14, 0, 9, 2, 16, 0, 6]) : s === "turn" ? mk([38, 32, 26, 22, 20]) : mk([52, 55, 54, 56, 55]), nextManeuverM: nt, trafficLevel: s === "jam" ? 0.9 : 0.2 };
+}
+function front(tm) {
+  const k = Math.round(tm.samples[tm.samples.length - 1].kmh), now = T0 + simMin * 60e3;
+  $("kmh").textContent = k + " km/h"; $("sbT").textContent = fmt(now).replace(/ [AP]M/, ""); $("clock").textContent = fmt(now);
+  const t = tm.nextManeuverM; $("gA").textContent = t <= 400 ? "↱" : "⬆"; $("gD").textContent = t >= 1000 ? (t / 1000).toFixed(1) + " km" : t + " m"; $("gR").textContent = t <= 400 ? "Right onto Cyber City Rd" : "NH-48 towards Gurugram";
+  $("eta").textContent = fmt(ETA).replace(/ [AP]M/, ""); $("rem").textContent = Math.max(0.4, 18.2 * (1 - simMin / END)).toFixed(1) + " km";
+  $("tr").textContent = tm.s === "jam" ? "Heavy traffic" : "Traffic clear"; $("tr").style.color = tm.s === "jam" ? "#FF8A8A" : "#8FE0B0"; $("jamSeg").style.opacity = simMin < 9 ? 1 : 0;
+  Ambience.setSpeed(k);
+}
+const MODES = { hold: ["SILENT · HOLDING", "#C8393D"], cooldown: ["PAUSE", "#D9822B"], idle: ["NOTHING NEW", "#7A8BA6"], headline: ["ONE-LINE HEADS-UP", "#D9822B"], brief: ["ONE-WAY BRIEF", "#00AAD2"], converse: ["TWO-WAY", "#1F8A5B"], listening: ["WAITING FOR HIS ANSWER", "#1F8A5B"] };
+function showSpeak(text) { $("idle").style.display = "none"; $("speak").classList.add("on"); $("speak").textContent = text; }
+function showDraft(d, status, changed = []) {
+  if (!d) return; $("draft").classList.add("on"); $("dTo").textContent = d.to.map((x) => x.name).join(", ");
+  $("dCc").innerHTML = d.cc.length ? d.cc.map((x) => `<span class="${changed.some((c) => c.includes(x.name)) ? "new" : ""}">${x.name}</span>`).join(", ") : "—";
+  const body = d.body.replace(/\nhttps?:\S+/, "\n📎 OneDrive link"); $("dBody").innerHTML = body.replace(/</g, "&lt;").split("\n").map((l) => changed.some((c) => c.includes(l.trim()) && l.trim().length > 5) ? `<span class="new">${l}</span>` : l).join("\n");
+  $("dSt").className = "stt" + (status === "SENT ✓" ? " sent" : status === "NOT SENT" ? " no" : ""); $("dSt").textContent = status;
+  $("dlog").textContent = `To:     ${d.to.map((x) => x.name).join(", ")}\nCC:     ${d.cc.map((x) => x.name).join(", ") || "—"}\nStatus: ${status}\n\n${(d.lines || []).slice(-2).join("\n") || d.body.split("\n").filter((l) => l && !/http|^hi |regards|sent from|^—/i.test(l)).slice(0, 2).join("\n")}`;
+}
+function hideCards(ms = 4500) { setTimeout(() => { if (!waiting) { $("speak").classList.remove("on"); $("draft").classList.remove("on"); $("idle").style.display = ""; } }, ms); }
+async function tick() {
+  if (busy || waiting || Car.speaking) return; busy = true;
+  const tm = telemetry(), now = T0 + simMin * 60e3; front(tm);
+  try {
+    const r = await api("/api/work/tick", { now, eta: ETA, ...tm }), L = r.load, c = L.load >= 65 ? "#C8393D" : L.load >= 35 ? "#D9822B" : "#1F8A5B";
+    $("load").textContent = L.load; $("load").style.color = c; $("loadbar").style.width = L.load + "%"; $("loadbar").style.background = c;
+    $("parts").innerHTML = (L.parts.length ? L.parts : [{ what: "steady, straight, nothing ahead", pts: 0 }]).map((p) => `<span>${p.what} +${p.pts}</span>`).join("") + `<span>${L.load >= 65 ? "busy" : "calm for " + (L.calmS >= 600 ? "10+ min" : L.calmS + " s")}</span>`;
+    const m = r.decision.mode, [mt, mc] = MODES[m] || [m, "#888"]; $("dec").innerHTML = `<b style="background:${mc}">${mt}</b>${r.decision.held ? ` <span class="small">${r.decision.held} held</span>` : ""}`; $("decR").textContent = r.decision.reason; live("s1", "s4");
+    if (r.speak) {
+      live("s2", "s3", "s4"); refreshSide(); showSpeak(r.speak.line);
+      if (r.draft) { showDraft(r.draft, "DRAFT"); live("s3", "s4", "s6"); }
+      if (r.speak.expectsReply) waiting = true;
+      await Car.say(r.speak.audio, r.speak.line);
+      if (waiting) Car.chat("s", "Answer however you like: “haan bhej do”, “nahi”, “Sunil ko CC kar do”, “11 baje kiske saath meeting hai?”");
+      else hideCards();
+    }
+  } catch (e) { $("decR").textContent = "Error: " + e.message; }
+  busy = false;
+}
+// Mr. Singh speaks (hands-free audio already transcribed by the server, or typed)
+async function handle(r) {
+  if (r.error) { Car.chat("s", "⚠ " + r.error); return; }
+  if (!r.said) return; if (!Car.auto) Car.chat("u", "🗣 " + r.said); live("s5");
+  $("lang").textContent = `${r.heard ? "Speech-to-text (Sarvam saaras:v3)" : "Typed"}: “${r.said}”\nUnderstood (${r.understood.by === "sarvam-llm" ? "Sarvam LLM" : "rules"}): ${r.understood.action.toUpperCase()}${r.changes?.length ? "\nChanges: " + r.changes.join("; ") : ""}`;
+  if (r.draft) { showDraft(r.draft, "DRAFT · UPDATED", r.changes || []); live("s5", "s6"); }
+  if (r.sent) {
+    live("s5", "s6", "s7"); const sd = r.sentDraft;
+    showDraft({ to: r.sent.to.map((n) => ({ name: n })), cc: r.sent.cc.map((n) => ({ name: n })), body: sd.body.content }, "SENDING…");
+    await new Promise((z) => setTimeout(z, 900)); showDraft({ to: r.sent.to.map((n) => ({ name: n })), cc: r.sent.cc.map((n) => ({ name: n })), body: sd.body.content }, "SENT ✓");
+    const ob = await api("/api/work/outbox"), ch = ob.chats[ob.chats.length - 1];
+    $("act").innerHTML = `<div class="rcpt"><div><b>✓ Email sent</b><span>Outlook · to ${r.sent.to.join(", ")}${r.sent.cc.length ? " · cc " + r.sent.cc.join(", ") : ""}</span><em>${sd.subject}</em></div>${ch ? `<div><b>✓ Teams message</b><span>to ${r.sent.to[0]}</span><em>“${ch.body.content.split(".")[0]}.”</em></div>` : ""}<div><b>🔗 Report shared</b><span>OneDrive view link, inside the email</span><em>November Sales Report</em></div></div><div class="api">Microsoft Graph: createLink → messages/{id}/reply${ch ? " → chats/{id}/messages" : ""}</div>`;
+    waiting = false;
+  } else if (r.understood.action === "cancel" || r.understood.action === "later") {
+    waiting = false; $("dSt").className = "stt no"; $("dSt").textContent = r.understood.action === "later" ? "LATER" : "NOT SENT";
+    $("act").innerHTML = `<span class="small">✋ ${r.understood.action === "later" ? "Postponed: he'll be reminded at office." : "He said no: nothing was sent."}</span>`;
+  }
+  showSpeak(r.reply.line); await Car.say(r.reply.audio, r.reply.line);
+  if (!waiting) { hideCards(5000); refreshSide(); }
+}
+const endpoint = () => `/api/work/say?now=${T0 + simMin * 60e3}`;
+$("said").addEventListener("keydown", async (e) => { if (e.key === "Enter" && e.target.value.trim()) { const said = e.target.value.trim(); e.target.value = ""; handle(await api("/api/work/say", { said, now: T0 + simMin * 60e3 })); } });
+document.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { override = b.dataset.s; document.querySelectorAll("[data-s]").forEach((x) => x.classList.toggle("on", x === b)); if (!playing) tick(); });
+$("play").onclick = () => { Car.startMic(handle, endpoint); playing = !playing; $("play").textContent = playing ? "❚❚ Pause" : "▶ Resume"; clearInterval(timer); if (playing) { timer = setInterval(step, 1500); step(); } };
+function step() { if (!playing) return; if (!waiting) simMin = Math.min(END, simMin + speed * 1.5 / 60); tick(); if (simMin >= END) { playing = false; clearInterval(timer); $("play").textContent = "▶ Start drive"; } }
+$("speed").onclick = () => { speed = speed === 20 ? 5 : speed === 5 ? 60 : 20; $("speed").textContent = speed + "×"; };
+$("reset").onclick = async () => { await api("/api/work/reset", {}); location.reload(); };
+async function refreshSide() {
+  graph = await api("/api/work/graph?now=" + (T0 + simMin * 60e3)); const N = graph.nodes, cnt = (k) => N.filter((n) => n.kind === k).length;
+  $("srcs").innerHTML = [["📧 Outlook", cnt("email")], ["💬 Teams", cnt("chat")], ["📅 Calendar", cnt("meeting")], ["📁 OneDrive", cnt("file")]].map(([a, b]) => `<div class="src">${a}<b>${b}</b></div>`).join("");
+  $("queue").innerHTML = graph.insights.slice(0, 4).map((i) => `<div class="q"><span class="tier ${i.tier}">${i.tier.toUpperCase()}${i.score ? " " + i.score : ""}</span>${i.from} · ${i.subject}</div>`).join("") + "";
+}
+document.addEventListener("click", () => Car.startMic(handle, endpoint), { once: true });
+$("blk").innerHTML = Car.blocks(-80, -80, 400, 260); $("meSlot").outerHTML = Car.meIcon;
+let vm = 0; setInterval(() => { vm = Math.max(vm, simMin); if (vm < simMin - 1) vm = simMin; vm = Math.min(END, vm + (Ambience.kmh / 60) * 0.1 * 0.05); }, 100); // keeps rolling between updates
+Car.follow("wsvg", () => Car.along($("route"), Math.min(1, vm / END)), { zoom: 3.2 });
+refreshSide().then(() => { front(telemetry()); tick(); Car.startMic(handle, endpoint); if (Car.auto) Car.whenStart().then(() => setTimeout(autoRun, 300)); });
+// ---------- AUTO DEMO (≈40 s): silent in the jam → asks on the clear road → edit by voice → send ----------
+async function autoRun() {
+  await api("/api/work/reset", {}); Ambience.start(); simMin = 0; override = "jam"; speed = 60;
+  Car.chat("s", "8:52 AM · stuck on NH-48"); for (let i = 0; i < 2; i++) { simMin += 0.6; await tick(); await new Promise((r) => setTimeout(r, 900)); }
+  override = "clear"; simMin = 9.2; Car.chat("s", "9:01 AM · the road clears");
+  for (let i = 0; i < 8 && !waiting; i++) { simMin += 0.3; await tick(); await new Promise((r) => setTimeout(r, 400)); }
+  await new Promise((r) => setTimeout(r, 600));
+  await Car.person("Sunil ko bhi CC kar do, aur likh do ki numbers final hain."); handle(await api("/api/work/say", { said: "Sunil ko bhi CC kar do, aur likh do ki numbers final hain.", now: T0 + simMin * 60e3 }));
+  for (let i = 0; i < 40 && (Car.speaking || !$("dCc").textContent.includes("Sunil")); i++) await new Promise((r) => setTimeout(r, 300));
+  while (Car.speaking) await new Promise((r) => setTimeout(r, 200));
+  await new Promise((r) => setTimeout(r, 500));
+  await Car.person("Haan, ab bhej do."); await handle(await api("/api/work/say", { said: "Haan, ab bhej do.", now: T0 + simMin * 60e3 }));
+  await new Promise((r) => setTimeout(r, 1800)); Car.done();
+}
+</script>
+</body></html>

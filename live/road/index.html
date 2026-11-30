@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><script>window.SADAK_STATIC = 1; window.SADAK_TAPE_BASE = "../tape/";</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sadak Sense · Road Radar</title>
+<link rel="stylesheet" href="../shared/carstage.css">
+<style>
+.back{grid-template-rows:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}
+.idle{margin-top:8px;font-size:14px;color:#9FB3C8;line-height:1.45}
+.alert{display:none;margin-top:8px;background:#2A1A08;border:1px solid #C2620F;border-radius:10px;padding:8px 10px}.alert.on{display:block}
+.alert .h{display:flex;gap:10px;align-items:center;font-size:15px}.alert .h em{font-style:normal;font-size:28px}.alert .t{margin-top:6px;font-size:14.5px;line-height:1.35}
+.res{display:none;margin-top:8px;border-radius:10px;padding:8px 10px;font-size:14.5px}.res.on{display:block}.res.hard{background:#3A1214;border:1px solid #E5484D}.res.soft{background:#0F2E1E;border:1px solid #1F8A5B}
+.stage.shake{animation:shake .5s}@keyframes shake{20%{transform:translateY(-7px) rotate(-.4deg)}40%{transform:translateY(5px)}60%{transform:translateY(-4px) rotate(.3deg)}80%{transform:translateY(2px)}}
+.flash{position:absolute;inset:0;background:rgba(229,72,77,.35);opacity:0;pointer-events:none;transition:opacity .2s}.flash.on{opacity:1}
+.fleet svg{display:block;width:100%;height:calc(100% - 18px)}
+.spot{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:11.5px;padding:4px 0;border-bottom:1px dashed var(--sandl)}
+.dots{display:flex;gap:4px;align-items:center}.dots i{width:15px;height:15px;border-radius:50%;border:2px solid var(--sandd);font-style:normal;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700}.dots i.on{background:var(--amber);border-color:var(--amber);color:#fff}
+.badge{font-size:10px;padding:2px 8px;border-radius:9px;color:#fff;font-weight:700}
+.kv{display:flex;justify-content:space-between;font-size:11.5px;margin-top:3px}.kv b{color:var(--navy)}
+.spdc{display:flex;align-items:center;gap:6px}.spdc b{font-size:18px;min-width:70px;text-align:center}
+</style><link rel="stylesheet" href="../shared/backend.css"></head>
+<body>
+<div class="app">
+<section class="front">
+  <div class="tag"><b>FRONTEND</b><span>Mr. Singh's Hyundai Creta · first drive on Sector 62 Road, Noida</span></div>
+  <div class="stage" id="stage"><div class="onscreen"></div><div class="glare"></div><div class="flash" id="flash"></div></div>
+  <div class="voice"><div class="mic off" id="mic"><div class="dot"></div><b>MIC OFF</b><small>Ask “gaddha kitni door hai?”, say “dheere”, or report “yahan gaddha hai”.</small></div><div class="chat" id="chat"></div></div>
+  <div style="position:absolute;left:-9999px;top:0"><div class="scrn" id="scrn">
+    <div class="sbar"><b id="sbT">4:10</b><span>Sat</span><span class="kmh" id="kmhS">0 km/h</span><span class="sp"></span><span>⛅ 21°C</span><span>📶 Bluelink</span><span>🔵 BT</span></div>
+    <div class="map"><svg viewBox="0 0 560 270" preserveAspectRatio="xMidYMid slice" id="msvg"></svg>
+      <div class="guide" id="guide"><div class="a" id="gA">⬆</div><div><b id="gD">2.0 km</b><span id="gR">Sector 62 Road, Noida</span></div></div>
+      <div class="etabar"><span>ETA <b>4:16</b></span><span id="rem">2.0 km</span></div><div class="spdlim">50</div></div>
+    <div class="side"><h4><i id="orb"></i>SADAK SENSE · ROAD RADAR</h4>
+      <div class="idle" id="idle">Road Radar on · <span id="ahead">no hazards known on this road</span></div>
+      <div class="alert" id="alert"><div class="h"><em id="aI">🕳</em><div><b id="aN">Pothole</b><br><span id="aD">100 m ahead</span></div></div><div class="t" id="aT"></div></div>
+      <div class="res" id="res"></div>
+    </div>
+  </div></div>
+</section>
+<section class="back">
+  <div class="tag"><b>BACKEND</b><span>Sadak Sense cloud + in-car logic, live</span></div>
+  <div class="st wide fleet" id="s0"><h3><span class="n">1</span>Every Hyundai is a road sensor<span class="who" id="fleetT">earlier today on this road</span></h3><svg id="fleet" viewBox="0 0 620 120" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="st" id="s1"><h3><span class="n">2</span>Car feels a jolt<span class="who">on-board</span></h3><svg id="trace" viewBox="0 0 300 70" width="100%" height="55%"></svg><div class="small" id="cls">—</div></div>
+  <div class="st" id="s2"><h3><span class="n">3</span>Event → cloud<span class="who">anonymous</span></h3><div class="mono" id="evj">—</div></div>
+  <div class="st" id="s3"><h3><span class="n">4</span>Cluster & confirm<span class="who">3 cars · 20 m</span></h3><div id="spots"></div></div>
+  <div class="st" id="s4"><h3><span class="n">5</span>When to warn<span class="who">8 s × speed</span></h3>
+    <div class="kv"><span>Your speed</span><b id="tSp">—</b></div><div class="kv"><span>Next hazard</span><b id="tNx">—</b></div><div class="kv"><span>Warn at</span><b id="tLd">—</b></div><div class="bar" style="margin-top:5px"><i id="tBar" style="width:0;background:var(--amber)"></i></div></div>
+  <div class="st wide" id="s5"><h3><span class="n">6</span>What happened<span class="who">self-cleaning map</span></h3><div id="log" class="small"><span class="muted">—</span></div></div>
+</section>
+<div class="ctrl"><span class="lbl">DEMO</span>
+  <button class="p" id="b1">① Earlier today: fleet drives this road</button><button id="b2" disabled>② You drive</button><button id="b3" disabled>③ Road repaired</button><button id="rs">↺ Reset</button>
+  <span class="sep"></span><span class="spdc"><button id="slow">− Slow</button><b id="tgt">50 km/h</b><button id="fast">+ Fast</button></span><span class="small" style="color:#BFD7EE">(↑ ↓ keys or say “dheere”)</span>
+  <span class="sep"></span><input id="said" placeholder="Or type: gaddha kitni door hai?">
+  <span class="clk" id="clock">1:05 PM</span></div>
+</div>
+<script src="../shared/tape.js"></script><script src="../shared/handsfree.js"></script><script src="../shared/ambience.js"></script><script src="../shared/carstage.js"></script><script src="../shared/backviz.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const api = async (p, b) => (await fetch(p, b ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) } : undefined)).json();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const live = (...ids) => document.querySelectorAll(".st").forEach((s) => s.classList.toggle("live", ids.includes(s.id)));
+const ICON = { pothole: "🕳", breaker: "⛰" }, NAME = { pothole: "Pothole", breaker: "Unmarked speed breaker" };
+let SETUP, haz = [], pos = 0, kmh = 0, target = 50, driving = false, alerted = [], crossed = [], logs = [];
+const X = (m) => 30 + (m / 2000) * 500, Y = (m) => 210 - (m / 2000) * 150;
+// the anonymous event, only the fields that matter (no name, no plate)
+const evText = (e) => `type:    ${e.type}
+peak:    ${e.peak_g} g
+speed:   ${e.speed} m/s
+first:   ${e.first}
+where:   ${(+e.lat).toFixed(5)}, ${(+e.lon).toFixed(5)}
+device:  ${e.device} (random id)`;
+function addLog(t) { logs.unshift(`<div style="padding:2px 0;border-bottom:1px dashed var(--sandl)">${$("clock").textContent} · ${t}</div>`); $("log").innerHTML = logs.slice(0, 3).join(""); live("s5"); }
+function drawMap() {
+  const known = haz.filter((h) => h.state === "confirmed" || (h.state === "candidate" && h.devices >= 1 && h.mine));
+  $("msvg").innerHTML = `<rect x="-200" y="-200" width="1000" height="700" fill="#1B2431"/><g id="world">${BLK}
+   <g stroke="#2C384A" stroke-width="8" fill="none"><path d="M120 0 L150 270"/><path d="M380 0 L350 270"/><path d="M0 120 L560 135"/><path d="M460 0 L500 270"/></g>
+   <path d="M${X(0)} ${Y(0)} L${X(2000)} ${Y(2000)}" stroke="#3E4A5C" stroke-width="22"/><path d="M${X(0)} ${Y(0)} L${X(2000)} ${Y(2000)}" stroke="#2F8CFF" stroke-width="9" stroke-linecap="round"/><path class="lane" d="M${X(0)} ${Y(0)} L${X(2000)} ${Y(2000)}" stroke="#fff" stroke-width="1.2" stroke-dasharray="5 6" opacity=".85"/>
+   <g font-size="11" fill="#9FB3C8" font-family="Segoe UI"><text x="${X(1000) - 40}" y="${Y(1000) + 30}" fill="#C9D6E3">Sector 62 Road</text><text x="16" y="70">Sector 59</text><text x="400" y="200">Sector 63</text><text x="${X(2000) - 30}" y="${Y(2000) - 14}" fill="#fff">Sector 62</text></g>
+   ${haz.filter((h) => h.state === "confirmed").map((h) => `<g transform="translate(${X(h.at)},${Y(h.at)})"><circle r="15" fill="${h.type === "pothole" ? "#E5484D" : "#D9822B"}" stroke="#fff" stroke-width="2"/><text y="6" text-anchor="middle" font-size="15">${ICON[h.type]}</text></g>`).join("")}
+   <circle cx="${X(2000)}" cy="${Y(2000)}" r="7" fill="#fff" stroke="#E5484D" stroke-width="3"/>
+   </g>${Car.meIcon}`;
+}
+function setFront() {
+  Ambience.setSpeed(kmh); $("kmhS").textContent = Math.round(kmh) + " km/h"; $("rem").textContent = ((2000 - pos) / 1000).toFixed(1) + " km";
+  const conf = haz.filter((h) => h.state === "confirmed"); $("ahead").textContent = conf.length ? `${conf.length} confirmed hazard${conf.length > 1 ? "s" : ""} on this road` : "no hazards known on this road";
+  const nx = conf.filter((h) => h.at > pos).sort((a, b) => a.at - b.at)[0];
+  if (nx && nx.at - pos < 400) { $("guide").classList.add("warn"); $("gA").textContent = ICON[nx.type]; $("gD").textContent = Math.round(nx.at - pos) + " m"; $("gR").textContent = NAME[nx.type]; $("aD").textContent = Math.round(nx.at - pos) + " m ahead · confirmed by " + nx.devices + " cars"; }
+  else { $("guide").classList.remove("warn"); $("gA").textContent = "⬆"; $("gD").textContent = ((2000 - pos) / 1000).toFixed(1) + " km"; $("gR").textContent = "Sector 62 Road, Noida"; }
+  drawMap();
+}
+function plot(tr, det) {
+  if (!tr?.length) return; const t0 = tr[0].t, t1 = tr[tr.length - 1].t, x = (t) => ((t - t0) / (t1 - t0)) * 300, y = (v) => 35 - v * 26;
+  $("trace").innerHTML = `<rect width="300" height="70" fill="#0B1220" rx="6"/><line x1="0" x2="300" y1="35" y2="35" stroke="#2C384A"/><line x1="0" x2="300" y1="${y(tr[0].thr)}" y2="${y(tr[0].thr)}" stroke="#D9822B" stroke-dasharray="4 3"/><line x1="0" x2="300" y1="${y(-tr[0].thr)}" y2="${y(-tr[0].thr)}" stroke="#D9822B" stroke-dasharray="4 3"/><path d="${tr.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ")}" stroke="#7FDBF5" fill="none" stroke-width="1.6"/><text x="6" y="11" fill="#9FB3C8" font-size="11">vertical g (dashed = threshold)</text>`;
+  $("cls").innerHTML = det ? `<b>${NAME[det.type]}</b> · ${det.peakG} g · car went <b>${det.first === "down" ? "DOWN first" : "UP first"}</b> · ${det.pair ? "<b>both axles</b> hit" : "one wheel"}` : "";
+}
+function renderSpots() {
+  $("spots").innerHTML = SETUP.spots.map((s) => { const h = haz.find((x) => x.type === s.type && Math.abs(x.at - s.at) < 60); const n = h ? h.devices : 0, st = h ? h.state : "none", col = { confirmed: "#1F8A5B", cleared: "#7A8BA6", candidate: "#D9822B", none: "#D9D2CA" }[st];
+    return `<div class="spot"><span style="font-size:17px">${ICON[s.type]}</span><div><b>${NAME[s.type]}</b> · ${s.at} m<div class="dots">${[1, 2, 3].map((k) => `<i class="${n >= k ? "on" : ""}">${k}</i>`).join("")}<span style="font-size:10px;margin-left:3px">${n} car${n === 1 ? "" : "s"}</span></div></div><span class="badge" style="background:${col}">${st === "none" ? "NOT SEEN" : st.toUpperCase()}</span></div>`; }).join("") +
+    haz.filter((h) => !SETUP.spots.some((s) => s.type === h.type && Math.abs(h.at - s.at) < 60)).map((h) => `<div class="spot"><span style="font-size:17px">${ICON[h.type]}</span><div><b>Voice report: ${NAME[h.type]}</b> · ${h.at} m<div class="dots">${[1, 2, 3].map((k) => `<i class="${h.devices >= k ? "on" : ""}">${k}</i>`).join("")}</div></div><span class="badge" style="background:#D9822B">${h.state.toUpperCase()}</span></div>`).join("");
+}
+// fleet animation: a top-down road, cars drive over the spots, each jolt goes up to the cloud
+const FX = (m) => 20 + (m / 2000) * 580;
+function fleetBase(extra = "") {
+  const conf = (t) => { const h = haz.find((x) => x.type === t); return h ? h.devices : 0; };
+  $("fleet").innerHTML = `<rect width="620" height="120" fill="#0C1626"/><rect x="0" y="66" width="620" height="44" fill="#2E3644"/><line x1="0" x2="620" y1="88" y2="88" stroke="#fff" stroke-dasharray="14 10" stroke-width="2"/>
+   <g transform="translate(${FX(900)},77)"><ellipse rx="11" ry="6" fill="#1D1F22"/></g><g transform="translate(${FX(1350)},88)"><rect x="-5" y="-22" width="10" height="44" fill="#6E6A62"/></g>
+   <text x="${FX(900) - 22}" y="62" font-size="15" fill="#C3D2E2">🕳 pothole</text><text x="${FX(1350) - 30}" y="62" font-size="15" fill="#C3D2E2">⛰ breaker</text>
+   <g transform="translate(300,22)"><ellipse rx="82" ry="20" fill="#0F2440" stroke="#00AAD2" stroke-width="2"/><text y="-1" text-anchor="middle" font-size="11" font-weight="700" fill="#9FE7FF">SADAK SENSE CLOUD</text><text y="11" text-anchor="middle" font-size="9" fill="#0083A8">🕳 ${conf("pothole")}/3 · ⛰ ${conf("breaker")}/3</text></g>${extra}`;
+}
+async function animateCar(spotM, lane, onHit) {
+  const y = lane ? 99 : 77; const t0 = performance.now(), dur = Car.auto ? 520 : 1500; let hit = false;
+  await new Promise((res) => { (function f() { const p = Math.min(1, (performance.now() - t0) / dur), xm = p * 2000, x = FX(xm);
+    let extra = `<g transform="translate(${x},${y})"><rect x="-13" y="-6" width="26" height="12" rx="3" fill="#fff" stroke="#002C5F" stroke-width="1.5"/><rect x="2" y="-4" width="7" height="8" rx="1" fill="#9FC4E6"/></g>`;
+    if (!hit && xm >= spotM) { hit = true; onHit(); }
+    if (hit && xm - spotM < 500) extra += `<circle cx="${FX(spotM)}" cy="${y}" r="${8 + (xm - spotM) / 30}" fill="none" stroke="#E5484D" stroke-width="2" opacity="${1 - (xm - spotM) / 500}"/><path d="M${FX(spotM)} ${y - 8} Q${(FX(spotM) + 300) / 2} 40 300 38" stroke="#00AAD2" stroke-width="2" stroke-dasharray="4 3" fill="none" opacity="${1 - (xm - spotM) / 600}"/>`;
+    fleetBase(extra); if (p < 1) requestAnimationFrame(f); else res(); })(); });
+}
+async function refresh() { haz = (await api("/api/road/hazards")).hazards; renderSpots(); setFront(); fleetBase(); }
+$("b1").onclick = async () => {
+  $("b1").disabled = true; let tm = 13 * 60 + 5; Car.startMic(handle, endpoint);
+  const runs = [["pothole", 32, 0], ["breaker", 28, 1], ["pothole", 41, 0], ["breaker", 36, 0], ["pothole", 38, 0], ["breaker", 30, 1]];
+  for (let i = 0; i < runs.length; i++) {
+    const [spot, v, lane] = runs[i]; tm += 23; $("clock").textContent = `${Math.floor(tm / 60) % 12 || 12}:${String(tm % 60).padStart(2, "0")} PM`; $("fleetT").textContent = `Hyundai #${i + 1} · ${v} km/h · earlier today`;
+    live("s0"); const req = api("/api/road/drive", { spot, kmh: v }); let r;
+    await animateCar(spot === "pothole" ? 900 : 1350, lane, async () => { r = await req; live("s0", "s1", "s2"); plot(r.trace, r.detected); $("evj").textContent = evText(r.event); });
+    r = r || await req; haz = r.hazards; renderSpots(); fleetBase(); live("s3"); if (r.result?.justConfirmed) { addLog(`${ICON[spot]} ${NAME[spot]} CONFIRMED by 3 different cars → pushed to every Hyundai heading this way`); await sleep(900); }
+  }
+  setFront(); $("b2").disabled = false; Car.chat("s", "Now press ② You drive. Control the speed with − / + or ↑ ↓, or say “dheere”.");
+};
+async function crossCheck() {
+  for (const h of haz.filter((x) => (x.state === "confirmed" || x.state === "candidate") && x.at <= pos && !crossed.includes(x.id) && x.at > pos - 150)) {
+    crossed.push(h.id); const r = await api("/api/road/cross", { id: h.id, kmh }); haz = r.hazards; renderSpots();
+    if (r.hard) { $("stage").classList.remove("shake"); void $("stage").offsetWidth; $("stage").classList.add("shake"); $("flash").classList.add("on"); setTimeout(() => $("flash").classList.remove("on"), 350);
+      $("res").className = "res on hard"; $("res").innerHTML = `💥 <b>JOLT at ${Math.round(kmh)} km/h</b> (${r.peakG} g)<br>Your car also reported it: the warning stays live for others.`; addLog(`💥 You hit the ${NAME[h.type].toLowerCase()} at ${Math.round(kmh)} km/h (${r.peakG} g). Your car's report was added.`);
+      Car.chat("s", `💥 You crossed the ${NAME[h.type].toLowerCase()} at ${Math.round(kmh)} km/h. Try slowing down next time!`); }
+    else { $("res").className = "res on soft"; $("res").innerHTML = `✓ <b>Smooth</b>: you slowed to ${Math.round(kmh)} km/h in time.`; addLog(`✓ You slowed to ${Math.round(kmh)} km/h before the ${NAME[h.type].toLowerCase()}: soft crossing.`); }
+    $("alert").classList.remove("on"); setTimeout(() => $("res").classList.remove("on"), 3500);
+  }
+}
+$("b2").onclick = async () => {
+  $("b2").disabled = true; driving = true; pos = 0; kmh = target; alerted = []; crossed = []; $("clock").textContent = "4:10 PM"; Car.startMic(handle, endpoint); let last = 0;
+  while (pos < 2000 && driving) {
+    const dt = 0.25; kmh += (target - kmh) * 0.18; pos = Math.min(2000, pos + (kmh / 3.6) * dt * 3); setFront(); await crossCheck();
+    if (performance.now() - last > 600 && !Car.speaking) {
+      last = performance.now(); const a = await api("/api/road/ahead", { posM: pos, kmh, alerted });
+      live("s4"); $("tSp").textContent = Math.round(kmh) + " km/h"; $("tNx").textContent = a.next ? `${NAME[a.next.type]} in ${a.next.distM} m` : "none ahead"; $("tLd").textContent = `${a.leadM} m before it`;
+      $("tBar").style.width = a.next ? Math.max(0, Math.min(100, 100 - (a.next.distM - a.leadM) / 6)) + "%" : "0";
+      if (a.alert) { alerted.push(a.alert.id); live("s4", "s5"); $("idle").style.display = "none"; $("alert").classList.add("on"); $("aI").textContent = ICON[a.alert.type]; $("aN").textContent = NAME[a.alert.type]; $("aD").textContent = a.alert.distM + " m ahead"; $("aT").textContent = a.alert.line;
+        addLog(`🔊 Warned ${a.alert.distM} m before the ${NAME[a.alert.type].toLowerCase()} (at ${Math.round(kmh)} km/h, warn point ${a.alert.leadM} m)`); Car.say(a.alert.audio, a.alert.line); }
+    }
+    await sleep(250);
+  }
+  driving = false; kmh = 0; target = 50; $("tgt").textContent = "50 km/h"; setFront(); $("alert").classList.remove("on"); $("idle").style.display = ""; $("b2").disabled = false; $("b3").disabled = false; Car.chat("s", "Arrived. Drive again (②) at a different speed, or press ③.");
+};
+$("b3").onclick = async () => {
+  $("b3").disabled = true; const p = haz.find((h) => h.type === "pothole" && h.state === "confirmed"); if (!p) return; $("clock").textContent = "Next week"; live("s5");
+  for (let k = 1; k <= 8; k++) { const r = await api("/api/road/pass", { id: p.id, n: 1 }); haz = r.hazards; const h = haz.find((x) => x.id === p.id); renderSpots(); setFront();
+    $("log").innerHTML = `🛠 Pothole repaired. Cars pass and feel nothing: smooth passes <b>${h.state === "cleared" ? 8 : k}/8</b>${h.state === "cleared" ? " → <b>CLEARED</b> from every car's map automatically (the breaker stays: cars still feel it)." : ""}`; await sleep(450); }
+};
+// voice / typed input
+async function handle(r) {
+  if (r.error) return Car.chat("s", "⚠ " + r.error); if (!r.said) return; Car.chat("u", "🗣 " + r.said);
+  if (r.intent === "slow") { target = Math.max(10, target - 20); $("tgt").textContent = target + " km/h"; }
+  if (r.intent === "fast") { target = Math.min(90, target + 15); $("tgt").textContent = target + " km/h"; }
+  if (r.report) { haz = r.hazards; renderSpots(); live("s3"); addLog(`🎙 Voice report: ${NAME[r.report.type]} at ${r.report.atM} m (${r.report.devices}/3, ${r.report.state}). Needs 2 more cars to confirm.`); }
+  await Car.say(r.audio, r.reply);
+}
+const endpoint = () => `/api/road/say?pos=${Math.round(pos)}&kmh=${Math.round(kmh)}`;
+$("said").addEventListener("keydown", async (e) => { if (e.key === "Enter" && e.target.value.trim()) { const said = e.target.value.trim(); e.target.value = ""; handle(await api("/api/road/say", { said, posM: pos, kmh })); } });
+const setT = (d) => { target = Math.max(10, Math.min(90, target + d)); $("tgt").textContent = target + " km/h"; };
+$("slow").onclick = () => setT(-10); $("fast").onclick = () => setT(10);
+addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT") return; if (e.key === "ArrowUp") setT(10); if (e.key === "ArrowDown") setT(-10); });
+$("rs").onclick = async () => { await api("/api/road/reset", {}); location.reload(); };
+document.addEventListener("click", () => Car.startMic(handle, endpoint), { once: true });
+const BLK = Car.blocks(-150, -100, 700, 400, 11); const ANG = Math.atan2(Y(2000) - Y(0), X(2000) - X(0)) * 180 / Math.PI;
+// Before "② You drive" the car is already cruising on the approach (first 700 m, no hazards there), so the map is never frozen.
+let cruise = 0; setInterval(() => { if (driving || Car.auto && pos > 0) return; cruise = (cruise + (35 / 3.6) * 0.1 * 3) % 700; if (!root_kmh()) { Ambience.setSpeed(35); $("kmhS").textContent = "35 km/h"; } }, 100);
+function root_kmh() { return driving ? kmh : 0; }
+Car.follow("msvg", () => { const m = driving || (Car.auto && pos > 0) ? pos : cruise; return { x: X(m), y: Y(m), a: ANG }; }, { zoom: 2.2 });
+(async () => { SETUP = await api("/api/road/setup"); await api("/api/road/reset", {}); await refresh(); plot([{ t: 0, v: 0, thr: .28 }, { t: 1, v: 0, thr: .28 }]); Car.startMic(handle, endpoint); if (Car.auto) Car.whenStart().then(() => setTimeout(autoRun, 300)); })();
+// ---------- AUTO DEMO (≈40 s): fleet confirms → alert → "dheere" → soft → breaker at speed → jolt → repaired ----------
+async function autoRun() {
+  Ambience.start(); Car.chat("s", "Earlier today: Hyundais drive this road");
+  const runs = [["pothole", 32, 0], ["breaker", 28, 1], ["pothole", 41, 0], ["breaker", 36, 0], ["pothole", 38, 0], ["breaker", 30, 1]];
+  for (const [spot, v, lane] of runs) { const req = api("/api/road/drive", { spot, kmh: v }); let r;
+    await animateCar(spot === "pothole" ? 900 : 1350, lane, async () => { r = await req; live("s0", "s1", "s2"); plot(r.trace, r.detected); $("evj").textContent = evText(r.event); });
+    r = r || await req; haz = r.hazards; renderSpots(); fleetBase(); live("s3"); if (r.result?.justConfirmed) addLog(`${ICON[spot]} ${NAME[spot]} CONFIRMED by 3 cars → pushed to cars heading this way`); }
+  setFront(); Car.chat("s", "4:10 PM · Mr. Singh drives this road for the first time");
+  pos = 650; kmh = 48; target = 48; alerted = []; crossed = []; $("clock").textContent = "4:10 PM"; let slowed = false, last = 0;
+  while (pos < 1420) {
+    kmh += (target - kmh) * 0.3; pos = Math.min(2000, pos + (kmh / 3.6) * 0.25 * 6.5); setFront(); await crossCheck();
+    if (performance.now() - last > 500 && !Car.speaking) { last = performance.now(); const a = await api("/api/road/ahead", { posM: pos, kmh, alerted });
+      live("s4"); $("tSp").textContent = Math.round(kmh) + " km/h"; $("tNx").textContent = a.next ? `${NAME[a.next.type]} in ${a.next.distM} m` : "none ahead"; $("tLd").textContent = `${a.leadM} m before it`;
+      if (a.alert) { alerted.push(a.alert.id); $("idle").style.display = "none"; $("alert").classList.add("on"); $("aI").textContent = ICON[a.alert.type]; $("aN").textContent = NAME[a.alert.type]; $("aT").textContent = a.alert.line;
+        addLog(`🔊 Warned ${a.alert.distM} m before the ${NAME[a.alert.type].toLowerCase()} at ${Math.round(kmh)} km/h`); await Car.say(a.alert.audio, a.alert.line);
+        if (!slowed) { slowed = true; await Car.person("Theek hai, dheere kar raha hoon."); target = 15; } else { Car.chat("s", "(this time he doesn't slow down)"); } } }
+    if (crossed.length === 1 && target < 20 && pos > 950) target = 55;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  await new Promise((r) => setTimeout(r, 600)); $("clock").textContent = "Next week"; Car.chat("s", "Next week: the pothole is repaired"); const p = haz.find((h) => h.type === "pothole");
+  for (let k = 1; k <= 8; k++) { const r = await api("/api/road/pass", { id: p.id, n: 1 }); haz = r.hazards; renderSpots(); setFront(); const h = haz.find((x) => x.id === p.id);
+    $("log").innerHTML = `🛠 Pothole repaired · smooth passes <b>${h.state === "cleared" ? 8 : k}/8</b>${h.state === "cleared" ? " → <b>CLEARED</b> from every car's map" : ""}`; live("s5"); await new Promise((r) => setTimeout(r, 120)); }
+  await new Promise((r) => setTimeout(r, 1500)); Car.done();
+}
+</script>
+</body></html>

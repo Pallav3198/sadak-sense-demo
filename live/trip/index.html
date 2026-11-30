@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><script>window.SADAK_STATIC = 1; window.SADAK_TAPE_BASE = "../tape/";</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sadak Sense · Trip Storyteller</title>
+<link rel="stylesheet" href="../shared/carstage.css">
+<style>
+.back{grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) auto}
+.idle{margin-top:8px;font-size:14px;color:#9FB3C8;line-height:1.45}
+.card{display:none;margin-top:6px}.card.on{display:block}
+.card .top{display:flex;gap:10px;align-items:center}.card img{width:58px;height:58px;object-fit:cover;border-radius:10px;background:#162033}.card .pn{font-size:16px;font-weight:700}.card .pk{font-size:12px;color:#7FDBF5}
+.card .tx{font-size:14px;line-height:1.33;margin-top:6px}
+.qz{margin-top:6px;font-size:13px;padding:6px 9px;border-radius:9px;background:#1C2940}.qz.ok{background:#1F8A5B}.qz.no{background:#8A2D2F}.qz.close{background:#C2620F}
+.pause{display:none;margin-top:8px;background:#2B2240;border:1px solid #6B4FBB;border-radius:10px;padding:8px 10px;font-size:14px}.pause.on{display:block}
+.ld .v{font-size:22px}.dec b{font-size:11px;padding:2px 9px;border-radius:9px;color:#fff;letter-spacing:1px}
+.cor{display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0;border-bottom:1px dashed var(--sandl)}.cor.due{font-weight:700;color:var(--navy)}.cor.done{opacity:.5;text-decoration:line-through}
+table{width:100%;border-collapse:collapse;font-size:10.8px}td,th{padding:3px 4px;text-align:left;border-bottom:1px solid var(--sandl)}th{color:var(--skyd);font-size:9.5px}
+.tg{font-size:9px;padding:1px 6px;border-radius:8px;color:#fff;font-weight:700}
+</style><link rel="stylesheet" href="../shared/backend.css"></head>
+<body>
+<div class="app">
+<section class="front">
+  <div class="tag"><b>FRONTEND</b><span>Sunday weekend trip · Delhi → Agra · Mr. Singh and Kabir</span></div>
+  <div class="stage"><div class="onscreen"></div><div class="glare"></div></div>
+  <div class="voice"><div class="mic off" id="mic"><div class="dot"></div><b>MIC OFF</b><small>Kabir answers quizzes · ask about any place · “bhookh lagi hai” · “bas karo” / “aur batao”</small></div><div class="chat" id="chat"></div></div>
+  <div style="position:absolute;left:-9999px;top:0"><div class="scrn" id="scrn">
+    <div class="sbar"><b id="sbT">9:00</b><span>Sun</span><span class="kmh" id="kmhS">0 km/h</span><span class="sp"></span><span>☀ 24°C</span><span>📶 Bluelink</span><span>🔵 BT</span></div>
+    <div class="map"><svg viewBox="0 0 520 270" preserveAspectRatio="xMidYMid slice" id="msvg"></svg>
+      <div class="guide" id="guide"><div class="a" id="gA">⬆</div><div><b id="gD">165 km</b><span id="gR">Yamuna Expressway to Agra</span></div></div>
+      <div class="etabar"><span>ETA <b>11:05</b></span><span id="rem">165 km</span></div><div class="spdlim">100</div></div>
+    <div class="side"><h4><i id="orb"></i>SADAK SENSE · TRIP</h4>
+      <div class="idle" id="idle">Stories on for this trip. Kabir is in the car.</div>
+      <div class="pause" id="pause"></div>
+      <div class="card" id="card"><div class="top"><img id="cImg" alt=""><div><div class="pn" id="cName"></div><div class="pk" id="cKind"></div></div></div><div class="tx" id="cTx"></div><div class="qz" id="cQ" style="display:none"></div></div>
+    </div>
+  </div></div>
+</section>
+<section class="back">
+  <div class="tag"><b>BACKEND</b><span>Sadak Sense cloud + in-car logic, live</span></div>
+  <div class="st" id="s1"><h3><span class="n">1</span>Right moment?<span class="who">load · tolls · merges</span></h3><div class="ld"><span class="v" id="load">0</span><div class="bar"><i id="lbar" style="width:0"></i></div></div><div class="dec" id="dec" style="margin-top:4px"></div><div class="small" id="decR" style="margin-top:3px"></div></div>
+  <div class="st" id="s2"><h3><span class="n">2</span>Corridor finder<span class="who" id="hz">next 30 min of road</span></h3><div id="cor"></div></div>
+  <div class="st" id="s3"><h3><span class="n">3</span>Live retrieval<span class="who" id="srcLive">Wikipedia</span></h3><div class="mono" id="src">—</div></div>
+  <div class="st" id="s4"><h3><span class="n">4</span>Verify & rank<span class="who">real vs copies</span></h3><div id="rank" class="small"><span class="muted">Shops are ranked when food comes up.</span></div></div>
+  <div class="st" id="s5"><h3><span class="n">5</span>Story / quiz writer<span class="who">grounded</span></h3><div class="mono" id="llm">—</div></div>
+  <div class="st" id="s6"><h3><span class="n">6</span>Listen & judge<span class="who">answer check</span></h3><div class="mono" id="judge">—</div></div>
+  <div class="st wide" id="s7"><h3><span class="n">7</span>Trip so far</h3><div id="log" class="small"><span class="muted">Nothing yet.</span></div></div>
+</section>
+<div class="ctrl"><span class="lbl">DEMO</span>
+  <button class="p" id="play">▶ Start trip</button><button id="speed">Fast</button><button id="rs">↺ Reset</button>
+  <span class="sep"></span><input id="said" placeholder="Or type what someone in the car says, then Enter" style="width:320px">
+  <span class="clk" id="clock">9:00 AM</span></div>
+</div>
+<script src="../shared/tape.js"></script><script src="../shared/handsfree.js"></script><script src="../shared/ambience.js"></script><script src="../shared/carstage.js"></script><script src="../shared/backviz.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const api = async (p, b) => (await fetch(p, b ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) } : undefined)).json();
+const live = (...ids) => document.querySelectorAll(".st").forEach((s) => s.classList.toggle("live", ids.includes(s.id)));
+let SET, km = 0, kmh = 0, playing = false, busy = false, quizOpen = false, fast = true, t = 0, timer = null, told = [], logs = [];
+const X = (k) => 20 + (k / 165) * 480, Y = (k) => 40 + (k / 165) * 190 + Math.sin(k / 22) * 14;
+const ICON = { river: "🌊", landmark: "✈", town: "🛕", city: "🕌" };
+const clock = () => { const m = 9 * 60 + Math.round((km / 100) * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+const short = (t) => String(t || "").split(/(?<=\.)\s/).slice(0, 2).join(" ");
+const addLog = (s) => { logs.unshift(`<div style="padding:2px 0;border-bottom:1px dashed var(--sandl)">${clock()} · km ${Math.round(km)} · ${s}</div>`); $("log").innerHTML = logs.slice(0, 3).join(""); };
+function drawMap() {
+  const pts = Array.from({ length: 34 }, (_, i) => `${X(i * 5)},${Y(i * 5)}`).join(" ");
+  $("msvg").innerHTML = `<rect x="-200" y="-200" width="1000" height="700" fill="#1B2431"/><g id="world">${BLK}
+   <polyline points="${Array.from({ length: 34 }, (_, i) => `${X(i * 5) - 18},${Y(i * 5) + 10}`).join(" ")}" stroke="#1E5A8A" stroke-width="5" fill="none" opacity=".8"/>
+   <polyline points="${pts}" stroke="#3E4A5C" stroke-width="16" fill="none"/><polyline points="${pts}" stroke="#2F8CFF" stroke-width="7" fill="none" stroke-linecap="round"/><polyline class="lane" points="${pts}" stroke="#fff" stroke-width="1" stroke-dasharray="4 5" fill="none" opacity=".85"/>
+   <g font-size="10" fill="#9FB3C8" font-family="Segoe UI"><text x="${X(0) + 6}" y="${Y(0) - 8}" fill="#fff">Greater Noida</text><text x="${X(80)}" y="${Y(80) - 14}">Yamuna Expressway</text><text x="${X(30) - 70}" y="${Y(30) + 30}" fill="#7FB6E8">Yamuna</text></g>
+   ${SET.tolls.map((o) => `<g transform="translate(${X(o.km)},${Y(o.km)})"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#6B4FBB" stroke="#fff"/><text y="4" text-anchor="middle" font-size="10" fill="#fff">₹</text></g>`).join("")}
+   ${SET.pois.map((p) => `<g transform="translate(${X(p.km)},${Y(p.km)})" opacity="${told.includes(p.id) ? .5 : 1}"><circle r="13" fill="#0E1522" stroke="#FFB347" stroke-width="2"/><text y="5" text-anchor="middle" font-size="13">${ICON[p.kind]}</text><text x="16" y="4" font-size="10" fill="#fff">${p.name.split(",")[0]}</text></g>`).join("")}
+   </g>${Car.meIcon}`;
+}
+function front(r) {
+  Ambience.setSpeed(kmh); $("kmhS").textContent = Math.round(kmh) + " km/h"; $("rem").textContent = (165 - km).toFixed(0) + " km"; $("gD").textContent = (165 - km).toFixed(0) + " km"; $("sbT").textContent = clock(); $("clock").textContent = clock() + " AM";
+  if (r?.toll) { $("guide").classList.add("toll"); $("gA").textContent = "₹"; $("gR").textContent = r.toll.name; } else { $("guide").classList.remove("toll"); $("gA").textContent = "⬆"; $("gR").textContent = "Yamuna Expressway to Agra"; }
+  $("pause").classList.toggle("on", !!r?.toll); $("pause").textContent = r?.toll ? `⏸ Paused for ${r.toll.name}. Resumes after the toll.` : ""; drawMap();
+}
+const MODE = { tell: ["TELLING A STORY", "#1F8A5B"], listen: ["LISTENING TO THE ROAD", "#00AAD2"], pause: ["PAUSED", "#6B4FBB"], wait: ["WAITING", "#D9822B"] };
+function showCard(name, kind, text, img) { $("idle").style.display = "none"; $("card").classList.add("on"); $("cImg").src = img || ""; $("cImg").style.visibility = img ? "visible" : "hidden"; $("cName").textContent = name; $("cKind").textContent = kind; $("cTx").textContent = text; }
+async function tick() {
+  if (busy || Car.speaking) return; busy = true;
+  if (!quizOpen) { const target = SET.tolls.some((o) => o.km - km > -0.5 && o.km - km < 2.5) ? 25 : 100; kmh += (target - kmh) * 0.5; km = Math.min(165, km + (kmh / 3600) * (fast ? 90 : 30)); t += fast ? 90 : 30; }
+  try {
+    const r = await api("/api/trip/tick", { km, kmh, t, auto: Car.auto }); front(r); window.lastStory = r.story || window.lastStory;
+    const L = r.load, c = L.load >= 65 ? "#C8393D" : L.load >= 35 ? "#D9822B" : "#1F8A5B"; $("load").textContent = L.load; $("load").style.color = c; $("lbar").style.width = L.load + "%"; $("lbar").style.background = c;
+    const [mt, mc] = MODE[r.decision.mode] || MODE.listen; $("dec").innerHTML = `<b style="background:${mc}">${mt}</b>`; $("decR").textContent = r.decision.reason;
+    $("hz").textContent = `next 30 min`;
+    $("cor").innerHTML = r.corridor.length ? r.corridor.map((p) => `<div class="cor ${p.told ? "done" : p.inKm <= 4 ? "due" : ""}"><span>${p.name}</span><span>${p.inKm > 0 ? "in " + p.inKm + " km" : "here"}</span></div>`).join("") : '<span class="muted">No notable places in the next 30 min.</span>';
+    live("s1", "s2");
+    if (r.story) {
+      const s = r.story; told.push(s.poi.id); live("s2", "s3", "s4", "s5");
+      $("src").textContent = `Wikipedia · “${s.source.title}”\n\n${short(s.source.text)}`; $("srcLive").textContent = s.source.live ? "live" : "cached";
+      $("rank").innerHTML = s.shops ? shopTable(s.shops) : "✓ Every fact comes from the retrieved source.";
+      $("llm").textContent = `${s.by === "sarvam-llm" ? "Sarvam sarvam-105b" : "template"}${s.quiz ? " · quiz generated from the source" : ""}\n“${s.line}”`;
+      showCard(s.poi.name, ICON[s.poi.kind] + " " + (s.shops ? "Famous food stop" : s.quiz ? "Quiz for Kabir" : "Along your route"), s.line, s.source.img);
+      $("cQ").style.display = s.quiz ? "" : "none"; $("cQ").className = "qz"; $("cQ").textContent = s.quiz ? "🎤 Kabir, bolo! (just speak)" : "";
+      addLog(`${ICON[s.poi.kind]} ${s.poi.name}${s.quiz ? " · quiz asked" : ""}`); quizOpen = !!s.quiz;
+      await Car.say(s.audio, s.line); if (!quizOpen) setTimeout(() => { if (!quizOpen && !Car.speaking) { $("card").classList.remove("on"); $("idle").style.display = ""; } }, 4000);
+    }
+  } catch (e) { $("decR").textContent = "Error: " + e.message; }
+  busy = false; if (km >= 165 && playing) { playing = false; clearInterval(timer); $("play").textContent = "▶ Start trip"; $("decR").textContent = "Arrived in Agra."; }
+}
+const shopTable = (sh) => `<table><tr><th>SHOP</th><th>SINCE</th><th>★</th><th>REVIEWS</th><th></th></tr>${sh.map((x) => `<tr><td>${x.name}</td><td>${x.since}</td><td>${x.rating}</td><td>${x.reviews.toLocaleString("en-IN")}</td><td>${x.best ? '<span class="tg" style="background:#1F8A5B">ORIGINAL</span>' : x.lookalike ? '<span class="tg" style="background:#C8393D">LOOK-ALIKE</span>' : ""}</td></tr>`).join("")}</table>`;
+async function handle(r) {
+  if (r.error) return Car.chat("s", "⚠ " + r.error); if (!r.said) return; if (!Car.auto) Car.chat("u", "🗣 " + r.said); live("s6");
+  if (r.kind === "quiz") {
+    $("judge").textContent = `Heard: “${r.said}”\nCorrect answer: ${r.answer}\nVerdict: ${r.verdict.toUpperCase()}`;
+    $("cQ").style.display = ""; $("cQ").className = "qz " + (r.verdict === "correct" ? "ok" : r.verdict === "close" ? "close" : "no"); $("cQ").textContent = (r.verdict === "correct" ? "✓ " : r.verdict === "close" ? "≈ " : "✕ ") + r.reply;
+    addLog(`🎯 Kabir: “${r.said}” → ${r.verdict}`); quizOpen = r.quizOpen;
+  } else {
+    $("judge").textContent = `Heard: “${r.said}”\nIntent: ${r.kind.toUpperCase()}${r.source ? `\nLooked up live: Wikipedia “${r.source.title}”` : ""}`;
+    if (r.source) { live("s3", "s6"); $("src").textContent = `Wikipedia · “${r.source.title}”\n\n${short(r.source.text)}`; }
+    if (r.shops) { live("s4", "s6"); $("rank").innerHTML = shopTable(r.shops); }
+    showCard(r.kind === "food" ? "Food stop" : r.kind === "stop" ? "Stories paused" : "You asked", r.kind === "food" ? "🥛 Best-rated, not a copy" : "💬 Answer", r.reply, null); $("cQ").style.display = "none";
+    addLog(`💬 ${r.kind}: “${r.said}”`); if (r.quizOpen) { quizOpen = true; $("cQ").style.display = ""; $("cQ").className = "qz"; $("cQ").textContent = "🎤 Kabir, bolo!"; }
+  }
+  $("llm").textContent = `Reply:\n“${r.reply}”`; await Car.say(r.audio, r.reply);
+  if (!quizOpen) setTimeout(() => { if (!quizOpen && !Car.speaking) { $("card").classList.remove("on"); $("idle").style.display = ""; } }, 5000);
+}
+const endpoint = () => "/api/trip/say";
+$("said").addEventListener("keydown", async (e) => { if (e.key === "Enter" && e.target.value.trim()) { const said = e.target.value.trim(); e.target.value = ""; handle(await api("/api/trip/say", { said })); } });
+$("play").onclick = () => { Car.startMic(handle, endpoint); playing = !playing; $("play").textContent = playing ? "❚❚ Pause" : "▶ Resume"; clearInterval(timer); if (playing) { timer = setInterval(tick, 1400); tick(); } };
+$("speed").onclick = () => { fast = !fast; $("speed").textContent = fast ? "Fast" : "Slow"; };
+$("rs").onclick = async () => { await api("/api/trip/reset", {}); location.reload(); };
+document.addEventListener("click", () => Car.startMic(handle, endpoint), { once: true });
+const BLK = Car.blocks(-150, -100, 700, 400, 23, "#1F3A2C"); let kmShown = 0;
+let vk = 0; setInterval(() => { vk = Math.max(vk, km); if (vk < km - 5 || vk > km + 25) vk = km; if (kmh > 0 && vk < 165) vk += kmh * 0.1 * 30 / 3600; }, 100); // the car keeps rolling between updates
+Car.follow("msvg", () => ({ x: X(vk), y: Y(vk), a: Math.atan2(Y(vk + 1) - Y(vk), X(vk + 1) - X(vk)) * 180 / Math.PI }), { zoom: 3.4 });
+(async () => { SET = await api("/api/trip/setup"); await api("/api/trip/reset", {}); front(); Car.startMic(handle, endpoint); if (Car.auto) Car.whenStart().then(() => setTimeout(autoRun, 300)); })();
+// ---------- AUTO DEMO (≈40 s): AI story + quiz → Kabir answers → judged → copycat check at Mathura → live Wikipedia answer ----------
+async function autoRun() {
+  Ambience.start(); km = 1; kmh = 100; Car.chat("s", "Sunday 9 AM · weekend trip to Agra");
+  for (let i = 0; i < 6 && !quizOpen; i++) { await tick(); await new Promise((r) => setTimeout(r, 300)); }
+  while (Car.speaking) await new Promise((r) => setTimeout(r, 200));
+  const ans = window.lastStory?.quiz?.a || "Yamunotri";
+  await Car.person(`Mujhe pata hai! ${ans}!`, "kid"); await handle(await api("/api/trip/say", { said: ans, auto: true }));
+  await new Promise((r) => setTimeout(r, 800)); km = 136; kmh = 100; Car.chat("s", "10:25 AM · near Mathura");
+  for (let i = 0; i < 6 && !(told.includes("mathura")); i++) { await tick(); await new Promise((r) => setTimeout(r, 300)); }
+  while (Car.speaking) await new Promise((r) => setTimeout(r, 200));
+  await new Promise((r) => setTimeout(r, 500)); await Car.person("Accha, Taj Mahal kisne banwaya tha?"); await handle(await api("/api/trip/say", { said: "Taj Mahal kisne banwaya tha?", auto: true }));
+  await new Promise((r) => setTimeout(r, 1800)); Car.done();
+}
+</script>
+</body></html>
