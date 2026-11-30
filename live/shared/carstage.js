@@ -95,7 +95,9 @@
     chat(kind, text) { const c = $("chat"); if (!c) return; const d = document.createElement("div"); d.className = kind; d.textContent = text; c.appendChild(d); while (c.children.length > 6) c.removeChild(c.firstChild); },
     micState(s) { const m = $("mic"); if (!m) return; m.className = "mic " + ({ listening: "", hearing: "", thinking: "think", car: "car", off: "off" }[s] ?? "");
       m.querySelector("b").textContent = { listening: "MIC ON · LISTENING", hearing: "HEARING YOU…", thinking: "UNDERSTANDING…", car: "CAR SPEAKING", off: "MIC OFF" }[s] || s; },
-    async say(b64, text) {
+    // One voice at a time: every sentence waits for the previous one to finish (no overlapping speech).
+    say(b64, text) { const run = () => Car._sayNow(b64, text); Car._q = (Car._q || Promise.resolve()).then(run, run); return Car._q; },
+    async _sayNow(b64, text) {
       if (text) Car.chat("c", "🔊 " + text);
       this.speaking = true; if (root.Handsfree) Handsfree.muted = true; if (root.Ambience) Ambience.setDuck(true); Car.micState("car"); document.querySelectorAll("#orb").forEach((o) => o.classList.add("talk"));
       await new Promise((res) => { if (!b64) return Car.speakFree(text).then(res); playTracked(new Audio("data:audio/wav;base64," + b64), res); });

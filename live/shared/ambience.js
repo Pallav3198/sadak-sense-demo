@@ -2,7 +2,7 @@
 // and now and then a distant horn, more often in slow traffic (Indian roads, but kept low).
 // Ducks while the co-pilot speaks; mutes the mic for a moment around each horn so it isn't heard as speech.
 (function (root) {
-  const A = { on: false, kmh: 0, duck: 1, master: 0.6 };
+  const A = { on: false, kmh: 0, duck: 1, master: 0 };
   A.start = function () {
     if (A.on) return; const ctx = new (window.AudioContext || window.webkitAudioContext)(); A.ctx = ctx; A.on = true;
     const out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination); A.out = out;
@@ -15,7 +15,7 @@
     for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
     const nz = ctx.createBufferSource(); nz.buffer = buf; nz.loop = true; const bp = ctx.createBiquadFilter(); bp.type = "lowpass"; bp.frequency.value = 500;
     const road = ctx.createGain(); road.gain.value = 0; nz.connect(bp); bp.connect(road); road.connect(out); nz.start(); A.road = road; A.bp = bp;
-    setInterval(update, 120); scheduleHorn();
+    setInterval(update, 120); // background sound off (owner: no engine/road/horn noise); voices are unaffected
   };
   function update() {
     if (!A.on) return; const t = A.ctx.currentTime, k = A.kmh, gear = k < 18 ? 1 : k < 35 ? 2 : k < 55 ? 3 : k < 80 ? 4 : 5;

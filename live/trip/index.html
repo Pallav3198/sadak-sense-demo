@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse;font-size:10.8px}td,th{padding:3px 4px
 </section>
 <div class="ctrl"><span class="lbl">DEMO</span>
   <button class="p" id="play">▶ Start trip</button><button id="speed">Fast</button><button id="rs">↺ Reset</button>
-  <span class="sep"></span><input id="said" placeholder="Or type what someone in the car says, then Enter" style="width:320px">
+  <span class="sep"></span><span class="lbl">LOAD</span><button data-l="" class="on">Auto</button><button data-l="15">Low</button><button data-l="50">Med</button><button data-l="85">High</button><span class="sep"></span><input id="said" placeholder="Or type what someone in the car says, then Enter" style="width:320px">
   <span class="clk" id="clock">9:00 AM</span></div>
 </div>
 <script src="../shared/tape.js"></script><script src="../shared/handsfree.js"></script><script src="../shared/ambience.js"></script><script src="../shared/carstage.js"></script><script src="../shared/backviz.js"></script>
@@ -76,11 +76,13 @@ function front(r) {
 }
 const MODE = { tell: ["TELLING A STORY", "#1F8A5B"], listen: ["LISTENING TO THE ROAD", "#00AAD2"], pause: ["PAUSED", "#6B4FBB"], wait: ["WAITING", "#D9822B"] };
 function showCard(name, kind, text, img) { $("idle").style.display = "none"; $("card").classList.add("on"); $("cImg").src = img || ""; $("cImg").style.visibility = img ? "visible" : "hidden"; $("cName").textContent = name; $("cKind").textContent = kind; $("cTx").textContent = text; }
+// Presenter control: force the driver load (Auto = computed from the drive)
+let forceLoad = ""; document.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { forceLoad = b.dataset.l; document.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); if (typeof tick === "function" && !busy) tick(); });
 async function tick() {
   if (busy || Car.speaking) return; busy = true;
   if (!quizOpen) { const target = SET.tolls.some((o) => o.km - km > -0.5 && o.km - km < 2.5) ? 25 : 100; kmh += (target - kmh) * 0.5; km = Math.min(165, km + (kmh / 3600) * (fast ? 90 : 30)); t += fast ? 90 : 30; }
   try {
-    const r = await api("/api/trip/tick", { km, kmh, t, auto: Car.auto }); front(r); window.lastStory = r.story || window.lastStory;
+    const r = await api("/api/trip/tick", { km, kmh, t, auto: Car.auto, forceLoad }); front(r); window.lastStory = r.story || window.lastStory;
     const L = r.load, c = L.load >= 65 ? "#C8393D" : L.load >= 35 ? "#D9822B" : "#1F8A5B"; $("load").textContent = L.load; $("load").style.color = c; $("lbar").style.width = L.load + "%"; $("lbar").style.background = c;
     const [mt, mc] = MODE[r.decision.mode] || MODE.listen; $("dec").innerHTML = `<b style="background:${mc}">${mt}</b>`; $("decR").textContent = r.decision.reason;
     $("hz").textContent = `next 30 min`;

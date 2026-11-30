@@ -61,7 +61,7 @@
 </section>
 <div class="ctrl"><span class="lbl">DEMO</span>
   <button class="p" id="play">▶ Start drive</button><button id="speed">20×</button><button id="reset">↺ Reset</button>
-  <span class="sep"></span><button data-s="auto" class="on">Follow drive</button><button data-s="jam">🚦 Jam</button><button data-s="clear">🛣 Clear</button><button data-s="turn">↪ Turn ahead</button>
+  <span class="sep"></span><button data-s="auto" class="on">Follow drive</button><button data-s="jam">🚦 Jam</button><button data-s="clear">🛣 Clear</button><button data-s="turn">↪ Turn ahead</button><span class="sep"></span><span class="lbl">LOAD</span><button data-l="" class="on">Auto</button><button data-l="15">Low</button><button data-l="50">Med</button><button data-l="85">High</button>
   <span class="sep"></span><input id="said" placeholder="Or type what you'd say, then Enter">
   <span class="clk" id="clock">8:52 AM</span></div>
 </div>
@@ -100,11 +100,13 @@ function showDraft(d, status, changed = []) {
   $("dlog").textContent = `To:     ${d.to.map((x) => x.name).join(", ")}\nCC:     ${d.cc.map((x) => x.name).join(", ") || "—"}\nStatus: ${status}\n\n${(d.lines || []).slice(-2).join("\n") || d.body.split("\n").filter((l) => l && !/http|^hi |regards|sent from|^—/i.test(l)).slice(0, 2).join("\n")}`;
 }
 function hideCards(ms = 4500) { setTimeout(() => { if (!waiting) { $("speak").classList.remove("on"); $("draft").classList.remove("on"); $("idle").style.display = ""; } }, ms); }
+// Presenter control: force the driver load (Auto = computed from the drive)
+let forceLoad = ""; document.querySelectorAll("[data-l]").forEach((b) => b.onclick = () => { forceLoad = b.dataset.l; document.querySelectorAll("[data-l]").forEach((x) => x.classList.toggle("on", x === b)); if (typeof tick === "function" && !busy) tick(); });
 async function tick() {
   if (busy || waiting || Car.speaking) return; busy = true;
   const tm = telemetry(), now = T0 + simMin * 60e3; front(tm);
   try {
-    const r = await api("/api/work/tick", { now, eta: ETA, ...tm }), L = r.load, c = L.load >= 65 ? "#C8393D" : L.load >= 35 ? "#D9822B" : "#1F8A5B";
+    const r = await api("/api/work/tick", { now, eta: ETA, ...tm, forceLoad }), L = r.load, c = L.load >= 65 ? "#C8393D" : L.load >= 35 ? "#D9822B" : "#1F8A5B";
     $("load").textContent = L.load; $("load").style.color = c; $("loadbar").style.width = L.load + "%"; $("loadbar").style.background = c;
     $("parts").innerHTML = (L.parts.length ? L.parts : [{ what: "steady, straight, nothing ahead", pts: 0 }]).map((p) => `<span>${p.what} +${p.pts}</span>`).join("") + `<span>${L.load >= 65 ? "busy" : "calm for " + (L.calmS >= 600 ? "10+ min" : L.calmS + " s")}</span>`;
     const m = r.decision.mode, [mt, mc] = MODES[m] || [m, "#888"]; $("dec").innerHTML = `<b style="background:${mc}">${mt}</b>${r.decision.held ? ` <span class="small">${r.decision.held} held</span>` : ""}`; $("decR").textContent = r.decision.reason; live("s1", "s4");
