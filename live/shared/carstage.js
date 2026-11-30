@@ -18,8 +18,18 @@
     try { P.on ? speechSynthesis.pause() : speechSynthesis.resume(); } catch {}
     try { const c = root.Ambience?.ctx; if (c) P.on ? c.suspend() : c.resume(); } catch {}
   });
+  // ---- CAPTURE (?capture=1, used to record the demo MP4): car sound + every voice into one audio recording ----
+  const CAP = /[?&]capture/.test(location.search), CAPT = { rec: null, dest: null, t0: 0, chunks: [] };
+  function capStart() { const A = root.Ambience; if (!CAP || CAPT.rec || !A?.ctx) return;
+    CAPT.dest = A.ctx.createMediaStreamDestination(); A.out.connect(CAPT.dest);
+    CAPT.rec = new MediaRecorder(CAPT.dest.stream, { mimeType: "audio/webm" }); CAPT.rec.ondataavailable = (e) => CAPT.chunks.push(e.data); CAPT.rec.start(); CAPT.t0 = Date.now(); }
+  if (CAP) _si(capStart, 50);
+  function capRoute(a) { const A = root.Ambience; if (!CAP || !A?.ctx || !CAPT.dest) return; try { const s = A.ctx.createMediaElementSource(a); s.connect(A.ctx.destination); s.connect(CAPT.dest); } catch {} }
+  async function capFinish() { if (!CAP || !CAPT.rec) return; await new Promise((r) => { CAPT.rec.onstop = r; CAPT.rec.stop(); });
+    const b64 = await new Promise((r) => { const f = new FileReader(); f.onload = () => r(String(f.result).split(",")[1]); f.readAsDataURL(new Blob(CAPT.chunks, { type: "audio/webm" })); });
+    if (root.parent !== root) parent.postMessage({ type: "sadak-audio", t0: CAPT.t0, b64 }, "*"); }
   const whenRunning = () => new Promise((r) => { (function chk() { P.on ? _st(chk, 120) : r(); })(); });
-  const playTracked = (a, res) => { P.audios.add(a); a.onended = a.onerror = () => { P.audios.delete(a); res(); }; whenRunning().then(() => a.play().catch(() => { P.audios.delete(a); res(); })); };
+  const playTracked = (a, res) => { capRoute(a); P.audios.add(a); a.onended = a.onerror = () => { P.audios.delete(a); res(); }; whenRunning().then(() => a.play().catch(() => { P.audios.delete(a); res(); })); };
   const $ = (id) => document.getElementById(id);
   const Car = {
     speaking: false, auto: /[?&]auto/.test(location.search), lane: 0,
@@ -81,7 +91,7 @@
     // Inside the 2-minute demo, a scene starts only when the demo page says so (title card gone) ...
     whenStart() { return root.parent === root ? Promise.resolve() : new Promise((r) => { (function chk() { GO.on ? r() : _st(chk, 100); })(); }); },
     // ... and only reports "done" once it has finished speaking.
-    async done() { while (Car.speaking || (root.speechSynthesis && speechSynthesis.speaking)) await new Promise((r) => _st(r, 150)); if (root.SadakTape?.rec) await SadakTape.save(); if (root.parent !== root) parent.postMessage("sadak-demo-done", "*"); },
+    async done() { while (Car.speaking || (root.speechSynthesis && speechSynthesis.speaking)) await new Promise((r) => _st(r, 150)); if (root.SadakTape?.rec) await SadakTape.save(); await capFinish(); if (root.parent !== root) parent.postMessage("sadak-demo-done", "*"); },
     chat(kind, text) { const c = $("chat"); if (!c) return; const d = document.createElement("div"); d.className = kind; d.textContent = text; c.appendChild(d); while (c.children.length > 6) c.removeChild(c.firstChild); },
     micState(s) { const m = $("mic"); if (!m) return; m.className = "mic " + ({ listening: "", hearing: "", thinking: "think", car: "car", off: "off" }[s] ?? "");
       m.querySelector("b").textContent = { listening: "MIC ON · LISTENING", hearing: "HEARING YOU…", thinking: "UNDERSTANDING…", car: "CAR SPEAKING", off: "MIC OFF" }[s] || s; },

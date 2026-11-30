@@ -30,11 +30,27 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;trans
 .paused{position:absolute;inset:0;z-index:7;display:none;align-items:flex-start;justify-content:center;pointer-events:none}
 .paused.on{display:flex}.paused div{margin-top:70px;background:rgba(0,44,95,.92);color:#fff;font-weight:800;font-size:22px;padding:12px 26px;border-radius:30px;letter-spacing:1px;box-shadow:0 6px 30px rgba(0,0,0,.4)}
 .paused small{display:block;font-weight:500;font-size:13px;letter-spacing:0;opacity:.8;text-align:center;margin-top:3px}
+/* start screen: two ways to demo */
+.card .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}.card .btns button{margin-top:0}
+.card button.alt{background:#fff;color:#002C5F;box-shadow:inset 0 0 0 2px #002C5F}
+.pick{display:none;margin-top:18px;gap:10px;align-items:center;flex-wrap:wrap}.pick.on{display:flex;opacity:1!important;animation:none!important}
+.pick select{font:inherit;font-size:18px;padding:11px 14px;border-radius:12px;border:2px solid #002C5F;color:#002C5F;background:#fff}
+.pick button{margin-top:0!important;font-size:18px!important;padding:12px 26px!important}
+.note{font-size:14px!important;color:#5A6B82!important;margin-top:10px}
+/* live mode: scenario switcher on top, everything else is the scenario itself */
+.livebar{position:absolute;right:12px;top:9px;z-index:9;display:none;gap:8px;align-items:center;background:rgba(0,44,95,.95);padding:4px 6px 4px 12px;border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.livebar.on{display:flex}.livebar b{font-size:12px;letter-spacing:2px;color:#7FE3FF}
+.livebar select,.livebar button{font:600 13px "Segoe UI";border:0;border-radius:14px;padding:6px 12px;background:#fff;color:#002C5F;cursor:pointer}
+.livebar button{background:#00AAD2;color:#fff}.livebar button.x{background:rgba(255,255,255,.15)}
+body.live .ctl,body.live .prog,body.live .tag{display:none}
 </style></head>
 <body>
 <div class="card show" id="card"><div class="ph"><img id="cimg" src="img/singh.jpg" alt=""></div>
   <div class="tx"><div class="big" id="cb"></div><div class="k" id="ck">HYUNDAI CoE MOBILITY INNOVATION IDEATHON 2026</div><div class="t" id="ct">Meet Mr. Singh</div>
-  <div class="s" id="cs">Amandeep Singh drives his Hyundai Creta every day. Three moments from his week, all live.</div><button id="go">▶ Play the demo</button></div></div>
+  <div class="s" id="cs">Amandeep Singh drives his Hyundai Creta every day. Three moments from his week, all live.</div><div class="btns"><button id="go">▶ Recorded demo · 2 min</button><button id="live" class="alt">🎙 Live demo · your voice</button></div>
+  <div class="pick" id="pick"><select id="scen"><option value="work">1 · Work Co-pilot</option><option value="road">2 · Road Radar</option><option value="trip">3 · Trip Storyteller</option></select><button id="liveGo">Start ▶</button></div>
+  <div class="s note" id="lnote" style="display:none"></div></div></div>
+<div class="livebar" id="lbar"><b>LIVE</b><select id="lscen"><option value="work">Work Co-pilot</option><option value="road">Road Radar</option><option value="trip">Trip Storyteller</option></select><button id="lre" title="Restart this scenario">↺</button><button id="lx" class="x" title="Exit to the start screen">✕</button></div>
 <div class="tag" id="tag"><img src="img/singh.jpg" alt=""><span id="tagT"></span></div>
 <div class="paused" id="pz"><div>⏸ PAUSED<small>Space or ▶ to continue</small></div></div>
 <div class="ctl"><button id="bk" title="Restart this scenario (←); press again to go to the previous one">⏮ Back</button><button id="pp" title="Pause / resume (Space)">⏸ Pause</button><button id="nx" title="Next scenario (→)">⏭ Next</button><span class="clock" id="clk">0:00</span></div>
@@ -71,13 +87,32 @@ function setPaused(p) {
   if (frame?.contentWindow) frame.contentWindow.postMessage(p ? "sadak-pause" : "sadak-resume", "*");
   if (p) { clearTimeout(guard); guardLeft = Math.max(0, guardLeft - (Date.now() - guardAt)); } else if (frame && !moving) armGuard(Math.max(3000, guardLeft));
 }
+window.__audio = []; addEventListener("message", (e) => { if (e.data?.type === "sadak-audio") window.__audio.push({ t0: e.data.t0, b64: e.data.b64 }); });
 addEventListener("message", (e) => { if (e.data === "sadak-demo-done" && frame && e.source === frame.contentWindow) next(); });
 $("pp").onclick = () => setPaused(!paused);
 $("bk").onclick = back;
 $("nx").onclick = () => { if (!started) return; setPaused(false); next(); };
 addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); setPaused(!paused); } if (e.code === "ArrowRight" && started) { setPaused(false); next(); } if (e.code === "ArrowLeft") back(); });
 $("go").onclick = () => { started = true; lastTick = Date.now(); setInterval(() => { const n = Date.now(); if (started && !paused) elapsed += n - lastTick; lastTick = n; const s = Math.round(elapsed / 1000); $("clk").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 250); next(); };
-// keyboard focus stays on this page even after clicking inside a scene
-setInterval(() => { if (document.activeElement?.tagName === "IFRAME") window.focus(); }, 500);
+// keyboard focus stays on this page during the recorded demo (not in live mode: you type/speak inside the scene)
+setInterval(() => { if (started && document.activeElement?.tagName === "IFRAME") window.focus(); }, 500);
+
+// ---------- LIVE DEMO: pick a scenario, then talk to the car (always-on mic; type if there is no mic) ----------
+let liveFrame = null;
+function openLive(sc) {
+  document.body.classList.add("live"); $("card").classList.add("off"); $("lbar").classList.add("on"); $("lscen").value = sc;
+  if (liveFrame) { try { liveFrame.contentWindow.postMessage("sadak-stop", "*"); } catch {} liveFrame.remove(); }
+  liveFrame = document.createElement("iframe"); liveFrame.allow = "autoplay; microphone"; liveFrame.className = "on"; liveFrame.src = `/${sc}/`; document.body.appendChild(liveFrame);
+}
+$("live").onclick = () => {
+  if (window.SADAK_STATIC) { $("lnote").style.display = ""; $("lnote").innerHTML = 'The live demo needs the online server. Open <a href="https://sadak-sense.onrender.com/demo/">sadak-sense.onrender.com/demo</a> and choose Live demo there.'; return; }
+  $("pick").classList.add("on"); $("lnote").style.display = ""; $("lnote").textContent = "Allow the microphone when Chrome asks. Then just speak; Hindi, Hinglish or English.";
+};
+$("liveGo").onclick = () => openLive($("scen").value);
+$("lscen").onchange = () => openLive($("lscen").value);
+$("lre").onclick = () => openLive($("lscen").value);
+$("lx").onclick = () => location.reload();
+// open straight into a scenario with /demo/?live=work|road|trip
+{ const m = location.search.match(/[?&]live=(work|road|trip)/); if (m) openLive(m[1]); }
 </script>
 </body></html>
